@@ -261,7 +261,7 @@ h1, h2, p { margin-top: 0; }
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 13px;
 }
 
@@ -967,6 +967,70 @@ h1, h2, p { margin-top: 0; }
   text-align: center;
 }
 
+/* ---- Play the scale (on the live detection screen) ---- */
+.scale-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.scale-card[hidden] { display: none; }
+
+.scale-name {
+  margin: 0;
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 2.6vw, 30px);
+  letter-spacing: -.02em;
+}
+
+.scale-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scale-note {
+  min-width: 42px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.scale-note.is-current {
+  border-color: var(--green);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.scale-note.is-hit {
+  border-color: var(--correct-line);
+  background: var(--correct-bg);
+  color: var(--correct-ink);
+}
+
+.scale-note.is-skipped {
+  border-color: var(--wrong-line);
+  background: var(--wrong-bg);
+  color: var(--wrong-ink);
+  text-decoration: line-through;
+}
+
+.detect-panel.is-scale .detect-target { font-size: clamp(52px, 8vw, 92px); }
+
 /* Octave checkboxes in the setup modal */
 .octave-fieldset {
   margin: 0 0 20px;
@@ -1338,6 +1402,13 @@ h1, h2, p { margin-top: 0; }
   .detect-read-copy { margin-top: 10px; margin-bottom: 10px; }
   .detect-bar { width: min(200px, 78%); margin-bottom: 12px; }
   .detect-feedback { min-height: 29px; margin-top: 8px; font-size: 14px; }
+  .detect-panel.is-scale { grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .detect-panel.is-scale .detect-target { font-size: clamp(34px, 11vw, 46px); }
+  .detect-panel.is-scale .detect-read-copy { display: none; }
+  .scale-card { gap: 6px; margin-bottom: 4px; }
+  .scale-name { font-size: 19px; }
+  .scale-notes { gap: 4px; }
+  .scale-note { min-width: 0; padding: 3px 5px; border-radius: 6px; font-size: 12px; }
   .read-screen { padding-top: 5px; }
   .read-panel {
     grid-template-columns: 1fr;

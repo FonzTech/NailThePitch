@@ -1,0 +1,64 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const scales = require("../scales.js");
+
+const labels = scale => scale.notes.map(note => note.label);
+
+test("spells A major from A2 with sharps", () => {
+  assert.deepEqual(labels(scales.buildScale("major", "A", 45)),
+    ["A2", "B2", "C♯3", "D3", "E3", "F♯3", "G♯3", "A3"]);
+});
+
+test("spells flat keys with flats, including C♭ in the right octave", () => {
+  assert.deepEqual(labels(scales.buildScale("naturalMinor", "E♭", 51)),
+    ["E♭3", "F3", "G♭3", "A♭3", "B♭3", "C♭4", "D♭4", "E♭4"]);
+});
+
+test("raises the seventh with a double sharp in G♯ harmonic minor", () => {
+  const notes = scales.buildScale("harmonicMinor", "G♯", 56).notes;
+  assert.equal(notes[6].label, "F𝄪4");
+  assert.equal(notes[6].midi, 67);
+});
+
+test("spells pentatonic scales from their scale degrees", () => {
+  assert.deepEqual(labels(scales.buildScale("minorPentatonic", "A", 45)),
+    ["A2", "C3", "D3", "E3", "G3", "A3"]);
+  assert.deepEqual(labels(scales.buildScale("majorPentatonic", "D♭", 49)),
+    ["D♭3", "E♭3", "F3", "A♭3", "B♭3", "D♭4"]);
+});
+
+test("every heptatonic scale uses each letter exactly once and ascends", () => {
+  for (const [typeKey, type] of Object.entries(scales.SCALE_TYPES)) {
+    for (const rootName of type.roots) {
+      const root = scales.parseNoteName(rootName);
+      const scale = scales.buildScale(typeKey, rootName, 48 + root.pitchClass);
+      const midis = scale.notes.map(note => note.midi);
+      midis.slice(1).forEach((midi, index) => assert.ok(midi > midis[index], scale.name));
+      assert.equal(midis.at(-1) - midis[0], 12, scale.name);
+      if (type.degrees.length === 7) {
+        const letters = new Set(scale.notes.slice(0, 7).map(note => note.name[0]));
+        assert.equal(letters.size, 7, `${scale.name} should use every letter once`);
+      }
+    }
+  }
+});
+
+test("picks roots whose whole octave fits in the range, low on the neck", () => {
+  // E standard guitar: E2 (40) to B5 (83), lowest strings E2 and A2.
+  assert.deepEqual(scales.rootMidiCandidates("A", 40, 83, [40, 45]), [45]);
+  assert.deepEqual(scales.rootMidiCandidates("E", 40, 83, [40, 45]), [40, 52]);
+  // Without a tuning every fitting octave is allowed.
+  assert.deepEqual(scales.rootMidiCandidates("A", 40, 83), [45, 57, 69]);
+  // B5 cannot fit an octave above it inside the range.
+  assert.deepEqual(scales.rootMidiCandidates("B", 80, 83), []);
+});
+
+test("suggests starting frets on the two lowest strings", () => {
+  assert.equal(scales.startPositionHint(45, [40, 45]),
+    "Hint: try starting from fret 5 on the low E string, or the open A string.");
+  assert.equal(scales.startPositionHint(52, [40, 45]),
+    "Hint: try starting from fret 12 on the low E string, or fret 7 on the A string.");
+  assert.equal(scales.startPositionHint(45, null), null);
+});

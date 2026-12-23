@@ -1,0 +1,151 @@
+(function (root) {
+  "use strict";
+
+  const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+  const NATURAL_PITCH_CLASS = [0, 2, 4, 5, 7, 9, 11];
+  const ACCIDENTAL_GLYPHS = { "-2": "𝄫", "-1": "♭", "0": "", "1": "♯", "2": "𝄪" };
+  const ACCIDENTAL_VALUES = { "♭": -1, "♯": 1 };
+
+  // Keys whose spelling needs no double accidentals in the parent scale.
+  const MAJOR_ROOTS = ["C", "G", "D", "A", "E", "B", "F♯", "F", "B♭", "E♭", "A♭", "D♭"];
+  const MINOR_ROOTS = ["A", "E", "B", "F♯", "C♯", "G♯", "D", "G", "C", "F", "B♭", "E♭"];
+
+  // Each degree is [letter steps above the root, semitones above the root],
+  // so every note is spelled from its scale degree (C♯, not D♭, in A major).
+  const SCALE_TYPES = {
+    major: {
+      name: "major",
+      roots: MAJOR_ROOTS,
+      degrees: [[0, 0], [1, 2], [2, 4], [3, 5], [4, 7], [5, 9], [6, 11]]
+    },
+    naturalMinor: {
+      name: "natural minor",
+      roots: MINOR_ROOTS,
+      degrees: [[0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 8], [6, 10]]
+    },
+    harmonicMinor: {
+      name: "harmonic minor",
+      roots: MINOR_ROOTS,
+      degrees: [[0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 8], [6, 11]]
+    },
+    melodicMinor: {
+      name: "melodic minor",
+      roots: MINOR_ROOTS,
+      degrees: [[0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 9], [6, 11]]
+    },
+    majorPentatonic: {
+      name: "major pentatonic",
+      roots: MAJOR_ROOTS,
+      degrees: [[0, 0], [1, 2], [2, 4], [4, 7], [5, 9]]
+    },
+    minorPentatonic: {
+      name: "minor pentatonic",
+      roots: MINOR_ROOTS,
+      degrees: [[0, 0], [2, 3], [3, 5], [4, 7], [6, 10]]
+    }
+  };
+
+  const SCALE_SETS = {
+    major: ["major"],
+    "major-minor": ["major", "naturalMinor"],
+    all: Object.keys(SCALE_TYPES)
+  };
+
+  function parseNoteName(name) {
+    const letterIndex = LETTERS.indexOf(name[0]);
+    if (letterIndex < 0) throw new RangeError(`Unknown note name: ${name}`);
+    const accidental = [...name.slice(1)].reduce((sum, glyph) => {
+      if (!(glyph in ACCIDENTAL_VALUES)) throw new RangeError(`Unknown accidental in ${name}`);
+      return sum + ACCIDENTAL_VALUES[glyph];
+    }, 0);
+    return {
+      letterIndex,
+      accidental,
+      pitchClass: (NATURAL_PITCH_CLASS[letterIndex] + accidental + 12) % 12
+    };
+  }
+
+  // Spell a MIDI note with a given letter, e.g. (61, "C") -> "C♯4",
+  // (59, "C") -> "C♭4". The octave follows the letter, as in scientific
+  // pitch notation.
+  function spellMidi(midi, letterIndex) {
+    const offset = (midi % 12) - NATURAL_PITCH_CLASS[letterIndex];
+    const accidental = ((offset % 12) + 18) % 12 - 6;
+    const name = LETTERS[letterIndex] + ACCIDENTAL_GLYPHS[accidental];
+    const octave = Math.floor((midi - accidental) / 12) - 1;
+    return { midi, name, octave, label: `${name}${octave}` };
+  }
+
+  // Ascending one-octave scale starting at rootMidi, ending on the root an
+  // octave higher.
+  function buildScale(typeKey, rootName, rootMidi) {
+    const type = SCALE_TYPES[typeKey];
+    if (!type) throw new RangeError(`Unknown scale type: ${typeKey}`);
+    const root = parseNoteName(rootName);
+    if (rootMidi % 12 !== root.pitchClass) {
+      throw new RangeError(`MIDI ${rootMidi} is not a ${rootName}`);
+    }
+    const notes = type.degrees.map(([steps, semitones]) =>
+      spellMidi(rootMidi + semitones, (root.letterIndex + steps) % 7)
+    );
+    notes.push(spellMidi(rootMidi + 12, root.letterIndex));
+    return { typeKey, rootName, name: `${rootName} ${type.name}`, notes };
+  }
+
+  // MIDI notes for rootName whose whole octave fits within [lowMidi, highMidi].
+  // With an open-string tuning, prefer roots within the first 12 frets of the
+  // lowest string, so the scale starts in a familiar low position.
+  function rootMidiCandidates(rootName, lowMidi, highMidi, strings = null) {
+    const { pitchClass } = parseNoteName(rootName);
+    const candidates = [];
+    for (let midi = lowMidi; midi + 12 <= highMidi; midi++) {
+      if (midi % 12 === pitchClass) candidates.push(midi);
+    }
+    if (strings && strings.length) {
+      const lowPosition = candidates.filter(midi => midi - strings[0] <= 12);
+      if (lowPosition.length) return lowPosition;
+    }
+    return candidates;
+  }
+
+  function stringName(openMidi) {
+    return spellMidi(openMidi, naturalLetterFor(openMidi)).name;
+  }
+
+  function naturalLetterFor(midi) {
+    const exact = NATURAL_PITCH_CLASS.indexOf(midi % 12);
+    // Black-key open strings (e.g. E♭ tuning) are named with a flat.
+    return exact >= 0 ? exact : NATURAL_PITCH_CLASS.indexOf((midi + 1) % 12);
+  }
+
+  // Suggested starting spots on the two lowest strings, e.g. A2 in E
+  // standard -> fret 5 on the low E string, or the open A string. Only a
+  // hint: any fingering that plays the right pitches counts.
+  function startPositionHint(rootMidi, strings) {
+    if (!strings || !strings.length) return null;
+    const spots = strings.slice(0, 2).map((openMidi, index) => {
+      const fret = rootMidi - openMidi;
+      if (fret < 0 || fret > 12) return null;
+      const string = `${index === 0 ? "low " : ""}${stringName(openMidi)} string`;
+      return fret === 0 ? `the open ${string}` : `fret ${fret} on the ${string}`;
+    }).filter(Boolean);
+    if (!spots.length) return null;
+    return `Hint: try starting from ${spots.join(", or ")}.`;
+  }
+
+  const scales = {
+    SCALE_TYPES,
+    SCALE_SETS,
+    parseNoteName,
+    spellMidi,
+    buildScale,
+    rootMidiCandidates,
+    startPositionHint
+  };
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = scales;
+  } else {
+    root.scales = scales;
+  }
+})(globalThis);

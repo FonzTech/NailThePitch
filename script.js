@@ -28,6 +28,12 @@
           copy: "Play the target note on your guitar and let the mic hear it.",
           kicker: "Live play"
         },
+        scale: {
+          name: "Play the scale",
+          title: "Play the scale",
+          copy: "Play every note of the scale in order on your guitar.",
+          kicker: "Live play"
+        },
         read: {
           name: "Read the staff",
           title: "Which note is written here?",
@@ -178,6 +184,19 @@
       const detectMicCheckBtn = document.querySelector("#detect-mic-check");
       const detectOctaveCheckboxes = document.querySelector("#detect-octave-checkboxes");
       const detectStart = document.querySelector("#detect-start");
+      const detectPanel = document.querySelector(".detect-panel");
+      const detectTargetKicker = document.querySelector("#detect-target-kicker");
+      const detectQuestionLabel = document.querySelector("#detect-question-label");
+      const detectModalKicker = document.querySelector("#detect-modal-kicker");
+      const detectModalTitle = document.querySelector("#detect-modal-title");
+      const detectModalCopy = document.querySelector("#detect-modal-copy");
+
+      // Play-the-scale references (the game reuses the live detection screen).
+      const scaleCard = document.querySelector("#scale-card");
+      const scaleName = document.querySelector("#scale-name");
+      const scaleNotes = document.querySelector("#scale-notes");
+      const scaleSetField = document.querySelector("#scale-set-field");
+      const scaleSetSelect = document.querySelector("#scale-set-select");
 
       // Read-the-staff references.
       const readScreen = document.querySelector("#read-screen");
@@ -229,9 +248,21 @@
         stableSince: null,
         stableLastSeenAt: null,
         smoothedMidi: null,
-        locked: false
+        locked: false,
+        // "note" for Live note detection, "scale" for Play the scale.
+        kind: "note",
+        targetLabel: "",
+        strings: null,
+        scaleSet: "major-minor",
+        scale: null,
+        scaleIndex: 0,
+        scaleResults: []
       };
       let detectMicCheckAttempt = 0;
+      let detectModalKind = "note";
+      const DETECT_HIT_DELAY_MS = 1200;
+      const SCALE_HIT_DELAY_MS = 600;
+      const SCALE_COMPLETE_DELAY_MS = 2200;
       const DETECT_LOW_MIDI = 12;  // C0
       const DETECT_HIGH_MIDI = 119; // B8
       const DETECT_PITCH_CONFIRMATION_MS = 500;
@@ -250,21 +281,21 @@
         { group: "Keyboards", value: "keys-37", label: "37 Keys (Mini Synth / Controller) - F2 - F5 (or C3 - C6), 3 Octaves", low: 41, high: 77 },
         { group: "Keyboards", value: "keys-32", label: "32 Keys (Ultra-compact / Melodica) - F2 - C5, ~2½ Octaves", low: 41, high: 72 },
         { group: "Keyboards", value: "keys-25", label: "25 Keys (Pocket / Travel Controller) - C3 - C5, 2 Octaves", low: 48, high: 72 },
-        { group: "Guitar (19 frets)", value: "guitar-e-standard", label: "E Standard - E2-B5", low: 40, high: 83 },
-        { group: "Guitar (19 frets)", value: "guitar-drop-d", label: "Drop D - D2-B5", low: 38, high: 83 },
-        { group: "Guitar (19 frets)", value: "guitar-d-standard", label: "D Standard - D2-A5", low: 38, high: 81 },
-        { group: "Guitar (19 frets)", value: "guitar-drop-c", label: "Drop C - C2-A5", low: 36, high: 81 },
-        { group: "4-string bass (19 frets)", value: "bass-4-e-standard", label: "E Standard - E1-D4", low: 28, high: 62 },
-        { group: "4-string bass (19 frets)", value: "bass-4-drop-d", label: "Drop D - D1-D4", low: 26, high: 62 },
-        { group: "4-string bass (19 frets)", value: "bass-4-d-standard", label: "D Standard - D1-C4", low: 26, high: 60 },
-        { group: "4-string bass (19 frets)", value: "bass-4-drop-c", label: "Drop C - C1-C4", low: 24, high: 60 },
-        { group: "5-string bass (19 frets)", value: "bass-5-e-standard", label: "E Standard - B0-D4", low: 23, high: 62 },
+        { group: "Guitar (19 frets)", value: "guitar-e-standard", label: "E Standard - E2-B5", low: 40, high: 83, strings: [40, 45] },
+        { group: "Guitar (19 frets)", value: "guitar-drop-d", label: "Drop D - D2-B5", low: 38, high: 83, strings: [38, 45] },
+        { group: "Guitar (19 frets)", value: "guitar-d-standard", label: "D Standard - D2-A5", low: 38, high: 81, strings: [38, 43] },
+        { group: "Guitar (19 frets)", value: "guitar-drop-c", label: "Drop C - C2-A5", low: 36, high: 81, strings: [36, 43] },
+        { group: "4-string bass (19 frets)", value: "bass-4-e-standard", label: "E Standard - E1-D4", low: 28, high: 62, strings: [28, 33] },
+        { group: "4-string bass (19 frets)", value: "bass-4-drop-d", label: "Drop D - D1-D4", low: 26, high: 62, strings: [26, 33] },
+        { group: "4-string bass (19 frets)", value: "bass-4-d-standard", label: "D Standard - D1-C4", low: 26, high: 60, strings: [26, 31] },
+        { group: "4-string bass (19 frets)", value: "bass-4-drop-c", label: "Drop C - C1-C4", low: 24, high: 60, strings: [24, 31] },
+        { group: "5-string bass (19 frets)", value: "bass-5-e-standard", label: "E Standard - B0-D4", low: 23, high: 62, strings: [23, 28] },
         { group: "5-string bass (19 frets)", value: "bass-5-drop-d", label: "Drop D - B0-D4", low: 23, high: 62 },
-        { group: "5-string bass (19 frets)", value: "bass-5-d-standard", label: "D Standard - A0-C4", low: 21, high: 60 },
+        { group: "5-string bass (19 frets)", value: "bass-5-d-standard", label: "D Standard - A0-C4", low: 21, high: 60, strings: [21, 26] },
         { group: "5-string bass (19 frets)", value: "bass-5-drop-c", label: "Drop C - G0-C4", low: 19, high: 60 },
-        { group: "6-string bass (19 frets)", value: "bass-6-e-standard", label: "E Standard - B0-G4", low: 23, high: 67 },
+        { group: "6-string bass (19 frets)", value: "bass-6-e-standard", label: "E Standard - B0-G4", low: 23, high: 67, strings: [23, 28] },
         { group: "6-string bass (19 frets)", value: "bass-6-drop-d", label: "Drop D - B0-G4", low: 23, high: 67 },
-        { group: "6-string bass (19 frets)", value: "bass-6-d-standard", label: "D Standard - A0-F4", low: 21, high: 65 },
+        { group: "6-string bass (19 frets)", value: "bass-6-d-standard", label: "D Standard - A0-F4", low: 21, high: 65, strings: [21, 26] },
         { group: "6-string bass (19 frets)", value: "bass-6-drop-c", label: "Drop C - G0-F4", low: 19, high: 65 },
         { group: "Custom", value: "custom", label: "Custom - choose octaves", custom: true }
       ];
@@ -739,7 +770,18 @@
           : "guitar-e-standard";
       }
 
-      function openDetectModal() {
+      function openDetectModal(kind = "note") {
+        detectModalKind = kind;
+        if (kind === "scale") {
+          detectModalKicker.textContent = "06 / PLAY THE SCALE";
+          detectModalTitle.textContent = modes.scale.name;
+          detectModalCopy.textContent = "Choose your instrument's note range, the scales to practise, and enable microphone access. Audio is analyzed in your browser and is not recorded.";
+        } else {
+          detectModalKicker.textContent = "04 / LIVE PLAY";
+          detectModalTitle.textContent = modes.detect.name;
+          detectModalCopy.textContent = "Choose your instrument's note range and enable microphone access. Audio is analyzed in your browser and is not recorded.";
+        }
+        scaleSetField.hidden = kind !== "scale";
         const previousOctaves = new Set(
           [...detectOctaveCheckboxes.querySelectorAll("input[type=checkbox]:checked")]
             .map(input => Number(input.value))
@@ -841,6 +883,23 @@
           return;
         }
 
+        if (detectModalKind === "scale") {
+          const low = selectedPreset.custom
+            ? Math.min(...selectedOctaves.map(oct => detectRangeForOctave(oct).lo))
+            : selectedPreset.low;
+          const high = selectedPreset.custom
+            ? Math.max(...selectedOctaves.map(oct => detectRangeForOctave(oct).hi))
+            : selectedPreset.high;
+          if (high - low < 12) {
+            detectMicCheckStatus.className = "detect-mic-check-status is-error";
+            detectMicCheckStatus.textContent = "A scale needs more than one octave. Select at least two octaves.";
+            return;
+          }
+        }
+        detect.kind = detectModalKind;
+        detect.strings = selectedPreset.strings || null;
+        detect.scaleSet = scaleSetSelect.value;
+
         if (selectedPreset.custom) {
           const ranges = selectedOctaves.map(detectRangeForOctave);
           detect.octaves = selectedOctaves;
@@ -913,7 +972,6 @@
       }
 
       function startDetectSession() {
-        activeMode = "detect";
         detect.active = true;
         detectMicBtn.hidden = false;
         detectMicBtn.disabled = false;
@@ -933,7 +991,15 @@
         detectCorrectCount.textContent = "0";
         detectIncorrectCount.textContent = "0";
         detectQuestionCount.textContent = "0";
-        detectModeName.textContent = modes.detect.name;
+        const isScale = detect.kind === "scale";
+        activeMode = detect.kind === "scale" ? "scale" : "detect";
+        detectModeName.textContent = modes[activeMode].name;
+        detectQuestionLabel.textContent = isScale ? "Scales" : "Questions";
+        detectTargetKicker.textContent = isScale ? "Play the scale" : "Play this note";
+        detectPanel.classList.toggle("is-scale", isScale);
+        scaleCard.hidden = !isScale;
+        detect.scale = null;
+        detectCopy.textContent = "Pluck the string. We're listening in the selected octaves.";
 
         homeScreen.hidden = true;
         detectScreen.hidden = false;
@@ -970,7 +1036,10 @@
       }
 
       function generateDetectTarget() {
-        detectPitchTracker.reset();
+        if (detect.kind === "scale") {
+          startNextScale();
+          return;
+        }
         const candidates = [];
         if (detect.octaves.length) {
           detect.octaves.forEach(oct => {
@@ -989,7 +1058,17 @@
             pick = candidates[randomInt(0, candidates.length - 1)];
           }
         }
-        detect.target = pitchFromMidi(pick);
+        setDetectTarget(pick, noteShortLabel(pick));
+
+        detect.questions++;
+        detectQuestionCount.textContent = String(detect.questions);
+      }
+
+      // Point the detector at a new target note and reset the per-note state.
+      function setDetectTarget(midi, label) {
+        detectPitchTracker.reset();
+        detect.target = pitchFromMidi(midi);
+        detect.targetLabel = label;
         detect.locked = false;
         detect.lastHandledMidi = null;
         detect.stableMidi = null;
@@ -997,22 +1076,128 @@
         detect.stableLastSeenAt = null;
         detect.smoothedMidi = null;
 
-        detectTarget.textContent = noteShortLabel(pick);
+        detectTarget.textContent = label;
         detectTarget.classList.remove("hit");
         detectReadoutNote.textContent = "-";
         detectReadoutFrequency.textContent = "- Hz";
-        detectReadCopy.textContent = "Play the target note to lock it in.";
+        detectReadCopy.textContent = detect.kind === "scale"
+          ? "Play the highlighted note to move on."
+          : "Play the target note to lock it in.";
         detectBarFill.style.width = "0%";
         detectFeedback.textContent = "";
         detectFeedback.className = "feedback detect-feedback";
-
-        detect.questions++;
-        detectQuestionCount.textContent = String(detect.questions);
 
         setMicStatus(detect.micEnabled
           ? `Listening… pluck the target note within ${detect.rangeDescription}.`
           : "Enable the microphone to play.");
       }
+
+      // ---- Play the scale (reuses live note detection) ----
+
+      // Pick a random scale (type, key and octave) that fits the chosen range,
+      // avoiding the scale just played when there is any alternative.
+      function pickRandomScale() {
+        const typeKeys = scales.SCALE_SETS[detect.scaleSet] || scales.SCALE_SETS["major-minor"];
+        const options = [];
+        typeKeys.forEach(typeKey => {
+          scales.SCALE_TYPES[typeKey].roots.forEach(rootName => {
+            scales.rootMidiCandidates(rootName, detect.rangeLowMidi, detect.rangeHighMidi, detect.strings)
+              .forEach(rootMidi => options.push({ typeKey, rootName, rootMidi }));
+          });
+        });
+        if (!options.length) return null;
+        const previous = detect.scale;
+        const fresh = options.filter(option => !previous ||
+          option.typeKey !== previous.typeKey || option.rootName !== previous.rootName);
+        const pool = fresh.length ? fresh : options;
+        const { typeKey, rootName, rootMidi } = pool[randomInt(0, pool.length - 1)];
+        return scales.buildScale(typeKey, rootName, rootMidi);
+      }
+
+      function startNextScale() {
+        const scale = pickRandomScale();
+        if (!scale) {
+          detectFeedback.textContent = "No scale fits this range. Go back and choose a wider range.";
+          detectFeedback.className = "feedback detect-feedback is-wrong";
+          return;
+        }
+        detect.scale = scale;
+        detect.scaleIndex = 0;
+        detect.scaleResults = scale.notes.map(() => null);
+        scaleName.textContent = scale.name;
+        detectCopy.textContent = scales.startPositionHint(scale.notes[0].midi, detect.strings) ||
+          `Start from ${scale.notes[0].label} and play up to ${scale.notes.at(-1).label}.`;
+
+        detect.questions++;
+        detectQuestionCount.textContent = String(detect.questions);
+        setScaleTarget(null);
+      }
+
+      // Move to the current scale note. The note just played (if any) stays
+      // ignored, so it ringing on is not counted as a wrong note.
+      function setScaleTarget(previousMidi) {
+        const note = detect.scale.notes[detect.scaleIndex];
+        setDetectTarget(note.midi, note.label);
+        detect.lastHandledMidi = previousMidi;
+        renderScaleNotes();
+      }
+
+      function renderScaleNotes() {
+        scaleNotes.replaceChildren(...detect.scale.notes.map((note, index) => {
+          const item = document.createElement("li");
+          item.className = "scale-note";
+          item.textContent = note.label;
+          const result = detect.scaleResults[index];
+          if (result === "hit") item.classList.add("is-hit");
+          if (result === "skipped") item.classList.add("is-skipped");
+          if (index === detect.scaleIndex && result === null) {
+            item.classList.add("is-current");
+            item.setAttribute("aria-current", "step");
+          }
+          return item;
+        }));
+      }
+
+      // Record the current note's result and move on to the next note, or
+      // finish the scale and start a new one.
+      function advanceScale(result) {
+        const playedMidi = detect.scale.notes[detect.scaleIndex].midi;
+        detect.scaleResults[detect.scaleIndex] = result;
+        renderScaleNotes();
+
+        if (detect.scaleIndex < detect.scale.notes.length - 1) {
+          setTimeout(() => {
+            if (!detect.active || detectScreen.hidden || detect.kind !== "scale") return;
+            detect.scaleIndex++;
+            setScaleTarget(playedMidi);
+          }, SCALE_HIT_DELAY_MS);
+          return;
+        }
+
+        const clean = detect.scaleResults.filter(value => value === "hit").length;
+        const total = detect.scale.notes.length;
+        detectFeedback.textContent = clean === total
+          ? `${detect.scale.name} complete - every note clean!`
+          : `${detect.scale.name} complete - ${clean} of ${total} notes played.`;
+        detectFeedback.className = "feedback detect-feedback is-correct";
+        detectReadCopy.textContent = "Scale complete. Get ready for the next one.";
+        const finished = detect.scale;
+        setTimeout(() => {
+          if (detect.active && !detectScreen.hidden && detect.scale === finished) startNextScale();
+        }, SCALE_COMPLETE_DELAY_MS);
+      }
+
+      // Name a heard note like the target when they share a pitch class, so a
+      // G♯ scale shows "G♯2" rather than "A♭2" for a note in the wrong octave.
+      function heardNoteLabel(midi) {
+        if (detect.kind === "scale" && detect.target && midi % 12 === detect.target.midi % 12) {
+          const targetNote = detect.scale.notes[detect.scaleIndex];
+          return scales.spellMidi(midi, "CDEFGAB".indexOf(targetNote.name[0])).label;
+        }
+        return noteShortLabel(midi);
+      }
+
+      // ---- End Play the scale ----
 
       function setMicStatus(text) {
         if (detectMicStatus) detectMicStatus.textContent = text;
@@ -1086,7 +1271,7 @@
           detectBarFill.style.width = "0%";
           return;
         }
-        detectReadoutNote.textContent = noteShortLabel(midiFromFrequency(freq));
+        detectReadoutNote.textContent = heardNoteLabel(midiFromFrequency(freq));
         detectReadoutFrequency.textContent = `${Math.round(freq)} Hz`;
         const minFreq = frequencyForMidi(detect.rangeLowMidi);
         const maxFreq = frequencyForMidi(detect.rangeHighMidi);
@@ -1145,21 +1330,25 @@
         detectBarFill.style.width = "100%";
 
         const hertz = Math.round(frequencyForMidi(detect.target.midi));
-        detectFeedback.textContent = `That's right - ${noteShortLabel(detect.target.midi)} (${hertz} Hz). Nice ear!`;
+        detectFeedback.textContent = `That's right - ${detect.targetLabel} (${hertz} Hz). Nice ear!`;
         detectFeedback.className = "feedback detect-feedback is-correct";
         detectTarget.classList.add("hit");
 
+        if (detect.kind === "scale") {
+          advanceScale("hit");
+          return;
+        }
         setTimeout(() => {
           if (detect.active && !detectScreen.hidden) generateDetectTarget();
-        }, 1200);
+        }, DETECT_HIT_DELAY_MS);
       }
 
       function handleDetectMiss(midi) {
         detect.incorrectCount++;
         detectIncorrectCount.textContent = String(detect.incorrectCount);
-        const heard = noteShortLabel(midi);
+        const heard = heardNoteLabel(midi);
         detectReadCopy.textContent = `Heard ${heard} - keep trying the target.`;
-        detectFeedback.textContent = `That was ${heard}, not ${noteShortLabel(detect.target.midi)}. Try again!`;
+        detectFeedback.textContent = `That was ${heard}, not ${detect.targetLabel}. Try again!`;
         detectFeedback.className = "feedback detect-feedback is-wrong";
         detectReadout.classList.add("miss");
         setTimeout(() => detectReadout.classList.remove("miss"), 400);
@@ -1177,13 +1366,17 @@
         detect.incorrectCount++;
         detectIncorrectCount.textContent = String(detect.incorrectCount);
         detectReadCopy.textContent = "Skipped. Moving to the next note.";
-        detectFeedback.textContent = `Skipped ${noteShortLabel(detect.target.midi)}. Counted as incorrect.`;
+        detectFeedback.textContent = `Skipped ${detect.targetLabel}. Counted as incorrect.`;
         detectFeedback.className = "feedback detect-feedback is-wrong";
         detectTarget.classList.add("shake");
         setTimeout(() => detectTarget.classList.remove("shake"), 450);
+        if (detect.kind === "scale") {
+          advanceScale("skipped");
+          return;
+        }
         setTimeout(() => {
           if (detect.active && !detectScreen.hidden) generateDetectTarget();
-        }, 1200);
+        }, DETECT_HIT_DELAY_MS);
       }
 
       function stopDetectSession() {
@@ -1213,6 +1406,7 @@
         detect.stableLastSeenAt = null;
         detect.smoothedMidi = null;
         detect.lastHandledMidi = null;
+        detect.scale = null;
 
         detectMicBtn.textContent = "Enable microphone";
         detectMicBtn.disabled = false;
@@ -1615,7 +1809,9 @@
           if (mode === "note" || mode === "full") {
             openOctaveModal(mode);
           } else if (mode === "detect") {
-            openDetectModal();
+            openDetectModal("note");
+          } else if (mode === "scale") {
+            openDetectModal("scale");
           } else if (mode === "read") {
           openOctaveModal("read");
           } else {

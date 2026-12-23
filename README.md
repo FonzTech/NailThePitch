@@ -10,7 +10,7 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
 
 ## Features
 
-- **Five training modes:**
+- **Six training modes:**
   1. **Find the octave** - hear the pitch and pinpoint its place.
   2. **Name the note** - recognize the note, whatever the octave.
   3. **Note & octave** - the full picture: identify note and octave in one go.
@@ -19,6 +19,11 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
   5. **Read the staff** - a treble staff with a G clef shows a random note
      (natural, sharp, or flat) and you name it by sight; the note is also
      played so you can link the written note to its sound.
+  6. **Play the scale** - a random scale (e.g. A major) is listed note by
+     note, and you play it ascending on your guitar. The next note unlocks
+     only once the current one is detected correctly, or you skip it. A hint
+     suggests where to start on the neck (e.g. fret 5 on the low E string),
+     but any fingering that plays the right pitches counts.
 
 - **Configurable sessions** - choose the octave, the number of answer options,
   and letter (C D E) or solfège (Do Re Mi) note names.
@@ -39,6 +44,7 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
 | JavaScript (vanilla) | Game logic and piano sample playback |
 | Web Audio API | Sample playback and pitch shifting (MIDI 36-95) |
 | getUserMedia + autocorrelation | Live microphone pitch detection (`get-pitch.js`) |
+| Scale theory | Scale spelling, root choice and fret hints (`scales.js`) |
 | Node.js test runner | Automated pitch-detection tests (no packages) |
 
 ## Installation
@@ -100,11 +106,13 @@ repo root/
 ├── styles.css          # Styling, layout, animations, and dark theme
 ├── script.js           # Game logic, sample playback, mic and staff rendering
 ├── get-pitch.js        # Autocorrelation pitch detector (browser and Node)
+├── scales.js           # Scale spelling and fret hints (browser and Node)
 ├── C2.wav-C7.wav       # Piano samples
 ├── favicon.png         # Site favicon
 ├── .github/workflows/  # GitHub Action that runs the tests and deploys
 ├── tests/
 │   ├── get-pitch.test.js  # Pitch-detection tests (node --test)
+│   ├── scales.test.js     # Scale spelling and hint tests
 │   └── *.wav              # Guitar pluck fixtures, e.g. E2.wav, Fsharp4.wav
 ├── LICENSE.md          # LGPL-3.0 license text
 ├── README.md           # Project documentation
@@ -132,7 +140,8 @@ The fixture filenames were adapted to simple note names with octave numbers,
 such as `D2.wav` and `Fsharp4.wav` (uppercase letter, `sharp` for ♯, optional
 `-2` suffix for a second take), for test discovery and expected-pitch matching.
 
-Run the tests with `node --test`. They check that:
+Run the tests with `node --test`. `tests/scales.test.js` covers scale
+spelling, root choice, and fret hints. The pitch-detection tests check that:
 
 - every chromatic pitch from E2 through E4 is detected,
 - a plucked note is held steadily for at least one second,
@@ -163,6 +172,13 @@ ignores near-silence, finds the strongest autocorrelation peak, guards against
 subharmonic (octave) errors, and refines the result with peak interpolation.
 In the game, a reading is smoothed and must stay on the target note for 500 ms
 before it counts as a hit. Detection covers C0-B8 (MIDI 12-119).
+
+**Play the scale** uses the same detector. Notes are spelled from their scale
+degrees (C♯ rather than D♭ in A major), and the scale's octave is picked so
+the whole scale fits your instrument's range. On guitar and bass, the root is
+also kept within the first 12 frets of the lowest string. After each correct
+note, the note you just played is ignored while it keeps ringing, so it is
+not counted as a wrong note for the next target.
 
 ## License
 
