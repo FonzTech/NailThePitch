@@ -1472,6 +1472,80 @@ h1, h2, p { margin-top: 0; }
   .read-staff-side { padding-block: 14px; }
   .read-answer-side { padding-block: 14px; }
 }
+/* Short landscape phones (e.g. 640x360): the live-play screens fill the
+   viewport. The brand bar is hidden and the back button shares a row with
+   the stats, so both detection panels get every remaining pixel of height. */
+@media (max-height: 520px) and (min-width: 461px) {
+  .app:has(.detect-screen:not([hidden])) {
+    height: 100%;
+    padding: 8px 16px;
+  }
+  .app:has(.detect-screen:not([hidden])) .topbar { display: none; }
+
+  .detect-screen {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 6px;
+    padding: 0;
+  }
+  .detect-screen .game-top { margin: 0; }
+  .detect-screen .game-mode-label { display: none; }
+  .detect-screen .back-button { min-height: 34px; padding-inline: 10px; font-size: 13px; }
+  .detect-screen .stats { gap: 6px; margin: 0; }
+  .detect-screen .stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 9px;
+  }
+  .detect-screen .stat-label { margin: 0; font-size: 11px; }
+  .detect-screen .stat-value { font-size: 15px; }
+
+  .detect-panel {
+    grid-column: 1 / -1;
+    gap: 8px;
+  }
+  .detect-side {
+    padding: 10px 12px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .detect-mic-indicator,
+  .detect-skip-btn { top: 8px; width: 30px; height: 30px; }
+  .detect-mic-indicator { left: 8px; }
+  .detect-skip-btn { right: 8px; }
+  .detect-mic-indicator svg { width: 16px; height: 16px; }
+  .detect-skip-btn svg { width: 17px; height: 17px; }
+
+  .detect-kicker { margin: 0 0 4px; font-size: 11px; }
+  .detect-target { font-size: clamp(40px, 19vh, 72px); }
+  .detect-panel.is-scale .detect-target { font-size: clamp(34px, 15vh, 56px); }
+  .detect-copy { max-width: 260px; margin: 4px 0 6px; font-size: 12px; line-height: 1.4; }
+  .detect-mic-btn { padding: 7px 14px; font-size: 13px; }
+  .detect-mic-status { min-height: 0; margin-top: 4px; font-size: 11px; }
+
+  .scale-card { gap: 5px; margin-bottom: 4px; }
+  .scale-name { font-size: 17px; }
+  .scale-card { gap: 6px; }
+  .scale-notes { gap: 2px; }
+  .scale-note { min-width: 0; padding: 2px 3px; border-radius: 5px; font-size: 11px; }
+  .scale-note.is-current { box-shadow: 0 0 0 2px var(--focus-ring); }
+
+  .detect-readout { font-size: clamp(36px, 15vh, 60px); }
+  .detect-read-copy { margin: 8px 0; }
+  .detect-bar { margin-bottom: 0; }
+  .detect-feedback {
+    grid-column: 1 / -1;
+    min-height: 18px;
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
 /*
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
