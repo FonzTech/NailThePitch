@@ -50,18 +50,25 @@ built-in synthesized tone. The two paths are described below.
 ### Option A - over a web server (recorded piano samples)
 
 The browser must be able to fetch the WAV files, which requires serving the
-folder (plain `file://` won't work). Add the six mono samples to the project
-root and start a simple server:
+folder (plain `file://` won't work). The six piano samples are already in the
+repository, so any static file server will do. For example, with Node.js
+(`npx` runs `serve` on the fly - nothing is installed into the project):
 
 ```bash
 git clone <repository-url>
 cd <repo-directory>
-# add C2.wav … C7.wav here
-python3 -m http.server 8000
+npx serve -l tcp://0.0.0.0:8000
 # then open http://localhost:8000
 ```
 
-The required samples are `C2.wav`, `C3.wav`, `C4.wav`, `C5.wav`, `C6.wav`, and
+Or, with Python, `python3 -m http.server 8000`.
+
+Binding to `0.0.0.0` also lets other devices on your network open the app at
+`http://<your-computer-ip>:8000`. Note that browsers only allow microphone
+access on `localhost` or over HTTPS, so **Live note detection** won't work from
+another device over plain HTTP; the other modes work fine.
+
+The samples are `C2.wav`, `C3.wav`, `C4.wav`, `C5.wav`, `C6.wav`, and
 `C7.wav`, recorded from the same piano. C7 provides a nearby anchor for the
 game's highest notes (up to B6).
 
