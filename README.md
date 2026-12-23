@@ -96,6 +96,7 @@ repo root/
 ├── C2.wav-C7.wav       # Piano samples
 ├── favicon.png         # Site favicon
 ├── deploy-gh-pages.sh  # Publishes the app files from master to gh-pages
+├── .github/workflows/  # GitHub Action that runs the tests and deploys
 ├── tests/
 │   ├── get-pitch.test.js  # Pitch-detection tests (node --test)
 │   └── *.wav              # Guitar pluck fixtures, e.g. E2.wav, Fsharp4.wav
@@ -106,7 +107,13 @@ repo root/
 
 ## Deployment
 
-`./deploy-gh-pages.sh` publishes the site. It requires a clean working tree on
+Every push to `master` triggers the **Deploy to gh-pages** GitHub Action
+(`.github/workflows/deploy-gh-pages.yml`). It runs the tests and, if they
+pass, copies the app files and piano samples onto the `gh-pages` branch and
+pushes a timestamped commit (only when something changed). It can also be
+run manually from the Actions tab.
+
+To deploy by hand instead, `./deploy-gh-pages.sh` publishes the site. It requires a clean working tree on
 `master`, copies the app files and piano samples onto the `gh-pages` branch,
 commits them with a timestamped message, pushes, and switches back to
 `master`.

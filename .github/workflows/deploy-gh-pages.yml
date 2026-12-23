@@ -1,0 +1,65 @@
+# Deploy the latest static app (index / scripts / styles / samples) to the
+# gh-pages branch, mirroring deploy-gh-pages.sh.
+#
+# Flow:
+#   1. Run the pitch-detection tests on master; stop if they fail.
+#   2. Check out gh-pages and pull the app files in from the pushed commit.
+#   3. Commit them with a dated/time-stamped message, only if something changed.
+#   4. Push to origin/gh-pages.
+name: Deploy to gh-pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-gh-pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests
+        run: node --test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      FILES: index.html script.js get-pitch.js styles.css favicon.png C2.wav C3.wav C4.wav C5.wav C6.wav C7.wav
+    steps:
+      - name: Check out gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          fetch-depth: 0
+
+      - name: Copy app files from the pushed commit
+        run: |
+          git fetch origin "$GITHUB_SHA"
+          for file in $FILES; do
+            git show "$GITHUB_SHA:$file" > "$file"
+          done
+
+      - name: Commit and push if changed
+        run: |
+          git add $FILES
+          if git diff --cached --quiet; then
+            echo "Nothing to commit - source files already match master."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Deploy frontend update - $(date -u +"%Y-%m-%d %H:%M:%S") UTC"
+          git push origin gh-pages
