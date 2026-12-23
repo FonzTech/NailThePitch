@@ -10,16 +10,18 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
 
 ## Features
 
-- **3 progressive ear-training levels:**
+- **Five training modes:**
   1. **Find the octave** - hear the pitch and pinpoint its place.
   2. **Name the note** - recognize the note, whatever the octave.
   3. **Note & octave** - the full picture: identify note and octave in one go.
+  4. **Live note detection** - play a note on your guitar and let the
+     microphone hear it and score your pitch against a target.
+  5. **Read the staff** - a treble staff with a G clef shows a random note
+     (natural, sharp, or flat) and you name it by sight; the note is also
+     played so you can link the written note to its sound.
 
-- **Live note detection** - play a note on your guitar and let the microphone
-  hear it and score your pitch against a target.
-
-- **Read the staff** - a treble staff with a G clef shows a random note
-  (natural, sharp, or flat) and you name it by sight.
+- **Configurable sessions** - choose the octave, the number of answer options,
+  and letter (C D E) or solfège (Do Re Mi) note names.
 
 - **Recorded piano samples** played and pitch-shifted with the Web Audio API.
 - **Live session statistics** - time, correct answers, incorrect answers, and question count.
@@ -36,6 +38,8 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
 | CSS3 | Styling and responsive layout |
 | JavaScript (vanilla) | Game logic and piano sample playback |
 | Web Audio API | Sample playback and pitch shifting (MIDI 36-95) |
+| getUserMedia + autocorrelation | Live microphone pitch detection (`get-pitch.js`) |
+| Node.js test runner | Automated pitch-detection tests (no packages) |
 
 ## Installation
 
@@ -85,15 +89,27 @@ The detected engine is also announced in the browser console on load, e.g.
 
 ```
 repo root/
-├── index.html   # Home and game screen structure
-├── styles.css   # Styling, layout, and animations
-├── script.js    # Game logic and sample playback (Web Audio API)
-├── C2.wav-C7.wav # Piano samples (provided separately)
-├── favicon.png   # Site favicon
-├── LICENSE.md   # LGPL-3.0 license text
-├── README.md    # Project documentation
+├── index.html          # Home, game, detect, and staff screens plus setup modals
+├── styles.css          # Styling, layout, animations, and dark theme
+├── script.js           # Game logic, sample playback, mic and staff rendering
+├── get-pitch.js        # Autocorrelation pitch detector (browser and Node)
+├── C2.wav-C7.wav       # Piano samples
+├── favicon.png         # Site favicon
+├── deploy-gh-pages.sh  # Publishes the app files from master to gh-pages
+├── tests/
+│   ├── get-pitch.test.js  # Pitch-detection tests (node --test)
+│   └── *.wav              # Guitar pluck fixtures, e.g. E2.wav, Fsharp4.wav
+├── LICENSE.md          # LGPL-3.0 license text
+├── README.md           # Project documentation
 └── .gitignore
 ```
+
+## Deployment
+
+`./deploy-gh-pages.sh` publishes the site. It requires a clean working tree on
+`master`, copies the app files and piano samples onto the `gh-pages` branch,
+commits them with a timestamped message, pushes, and switches back to
+`master`.
 
 ## Pitch detection tests
 
@@ -102,8 +118,15 @@ The automated guitar pitch-detection tests use pluck recordings from the
 The dataset is licensed under
 [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/).
 The fixture filenames were adapted to simple note names with octave numbers,
-such as `D2.wav` and `Fsharp4.wav`, for test discovery and expected-pitch
-matching. Run the tests with `node --test`.
+such as `D2.wav` and `Fsharp4.wav` (uppercase letter, `sharp` for ♯, optional
+`-2` suffix for a second take), for test discovery and expected-pitch matching.
+
+Run the tests with `node --test`. They check that:
+
+- every chromatic pitch from E2 through E4 is detected,
+- a plucked note is held steadily for at least one second,
+- the fundamental wins when a G2's second harmonic is stronger,
+- silence returns `null`.
 
 ## How the sound works
 
@@ -120,6 +143,15 @@ The app serves two playback paths and picks one automatically:
 
 The check is `location.protocol` - a real server means samples, otherwise synth.
 The choice is logged to the browser console on startup.
+
+## How live detection works
+
+Live note detection reads the microphone through `getUserMedia` and passes
+each audio chunk to `get-pitch.js`. The detector downsamples high sample rates,
+ignores near-silence, finds the strongest autocorrelation peak, guards against
+subharmonic (octave) errors, and refines the result with peak interpolation.
+In the game, a reading is smoothed and must stay on the target note for 500 ms
+before it counts as a hit. Detection covers C0-B8 (MIDI 12-119).
 
 ## License
 
