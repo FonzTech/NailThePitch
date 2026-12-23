@@ -95,7 +95,6 @@ repo root/
 ├── get-pitch.js        # Autocorrelation pitch detector (browser and Node)
 ├── C2.wav-C7.wav       # Piano samples
 ├── favicon.png         # Site favicon
-├── deploy-gh-pages.sh  # Legacy branch-based deploy to gh-pages
 ├── .github/workflows/  # GitHub Action that runs the tests and deploys
 ├── tests/
 │   ├── get-pitch.test.js  # Pitch-detection tests (node --test)
@@ -115,9 +114,6 @@ Actions tab.
 
 This requires **Settings -> Pages -> Build and deployment -> Source** set to
 **GitHub Actions**.
-
-`deploy-gh-pages.sh` is the older, branch-based deploy. It only has an effect
-while the Pages source is set to *Deploy from a branch* (`gh-pages`).
 
 ## Pitch detection tests
 
