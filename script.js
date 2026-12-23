@@ -197,6 +197,7 @@
       const scaleNotes = document.querySelector("#scale-notes");
       const scaleSetField = document.querySelector("#scale-set-field");
       const scaleSetSelect = document.querySelector("#scale-set-select");
+      const detectNotationSelect = document.querySelector("#detect-notation-select");
 
       // Read-the-staff references.
       const readScreen = document.querySelector("#read-screen");
@@ -251,6 +252,7 @@
         locked: false,
         // "note" for Live note detection, "scale" for Play the scale.
         kind: "note",
+        notation: "letters",
         targetLabel: "",
         strings: null,
         scaleSet: "major-minor",
@@ -899,6 +901,7 @@
         detect.kind = detectModalKind;
         detect.strings = selectedPreset.strings || null;
         detect.scaleSet = scaleSetSelect.value;
+        detect.notation = detectNotationSelect.value;
 
         if (selectedPreset.custom) {
           const ranges = selectedOctaves.map(detectRangeForOctave);
@@ -910,7 +913,7 @@
           detect.octaves = [];
           detect.rangeLowMidi = selectedPreset.low;
           detect.rangeHighMidi = selectedPreset.high;
-          detect.rangeDescription = `${noteShortLabel(selectedPreset.low)}-${noteShortLabel(selectedPreset.high)}`;
+          detect.rangeDescription = `${detectNoteLabel(selectedPreset.low)}-${detectNoteLabel(selectedPreset.high)}`;
         }
         closeDetectModal(false);
         startDetectSession();
@@ -1058,7 +1061,7 @@
             pick = candidates[randomInt(0, candidates.length - 1)];
           }
         }
-        setDetectTarget(pick, noteShortLabel(pick));
+        setDetectTarget(pick, detectNoteLabel(pick));
 
         detect.questions++;
         detectQuestionCount.textContent = String(detect.questions);
@@ -1111,7 +1114,7 @@
           option.typeKey !== previous.typeKey || option.rootName !== previous.rootName);
         const pool = fresh.length ? fresh : options;
         const { typeKey, rootName, rootMidi } = pool[randomInt(0, pool.length - 1)];
-        return scales.buildScale(typeKey, rootName, rootMidi);
+        return scales.buildScale(typeKey, rootName, rootMidi, detect.notation);
       }
 
       function startNextScale() {
@@ -1125,7 +1128,7 @@
         detect.scaleIndex = 0;
         detect.scaleResults = scale.notes.map(() => null);
         scaleName.textContent = scale.name;
-        detectCopy.textContent = scales.startPositionHint(scale.notes[0].midi, detect.strings) ||
+        detectCopy.textContent = scales.startPositionHint(scale.notes[0].midi, detect.strings, detect.notation) ||
           `Start from ${scale.notes[0].label} and play up to ${scale.notes.at(-1).label}.`;
 
         detect.questions++;
@@ -1187,14 +1190,22 @@
         }, SCALE_COMPLETE_DELAY_MS);
       }
 
+      // A note with octave in the notation chosen for live play, e.g. "C♯4"
+      // or "Do#4".
+      function detectNoteLabel(midi) {
+        const names = detect.notation === "solfege" ? solfegeClasses : pitchClasses;
+        return `${names[midi % 12]}${Math.floor(midi / 12) - 1}`;
+      }
+
       // Name a heard note like the target when they share a pitch class, so a
       // G♯ scale shows "G♯2" rather than "A♭2" for a note in the wrong octave.
       function heardNoteLabel(midi) {
-        if (detect.kind === "scale" && detect.target && midi % 12 === detect.target.midi % 12) {
+        if (detect.kind === "scale" && detect.scale && detect.target &&
+            midi % 12 === detect.target.midi % 12) {
           const targetNote = detect.scale.notes[detect.scaleIndex];
-          return scales.spellMidi(midi, "CDEFGAB".indexOf(targetNote.name[0])).label;
+          return scales.spellMidi(midi, targetNote.letterIndex, detect.notation).label;
         }
-        return noteShortLabel(midi);
+        return detectNoteLabel(midi);
       }
 
       // ---- End Play the scale ----

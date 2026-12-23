@@ -2,6 +2,7 @@
   "use strict";
 
   const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+  const SOLFEGE = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
   const NATURAL_PITCH_CLASS = [0, 2, 4, 5, 7, 9, 11];
   const ACCIDENTAL_GLYPHS = { "-2": "𝄫", "-1": "♭", "0": "", "1": "♯", "2": "𝄪" };
   const ACCIDENTAL_VALUES = { "♭": -1, "♯": 1 };
@@ -65,20 +66,28 @@
     };
   }
 
+  // Name a letter + accidental in the chosen notation: "letters" (C♯) or
+  // "solfege" (Do♯).
+  function noteName(letterIndex, accidental, notation = "letters") {
+    const base = notation === "solfege" ? SOLFEGE[letterIndex] : LETTERS[letterIndex];
+    return base + ACCIDENTAL_GLYPHS[accidental];
+  }
+
   // Spell a MIDI note with a given letter, e.g. (61, "C") -> "C♯4",
   // (59, "C") -> "C♭4". The octave follows the letter, as in scientific
   // pitch notation.
-  function spellMidi(midi, letterIndex) {
+  function spellMidi(midi, letterIndex, notation = "letters") {
     const offset = (midi % 12) - NATURAL_PITCH_CLASS[letterIndex];
     const accidental = ((offset % 12) + 18) % 12 - 6;
-    const name = LETTERS[letterIndex] + ACCIDENTAL_GLYPHS[accidental];
+    const name = noteName(letterIndex, accidental, notation);
     const octave = Math.floor((midi - accidental) / 12) - 1;
-    return { midi, name, octave, label: `${name}${octave}` };
+    return { midi, letterIndex, accidental, name, octave, label: `${name}${octave}` };
   }
 
   // Ascending one-octave scale starting at rootMidi, ending on the root an
-  // octave higher.
-  function buildScale(typeKey, rootName, rootMidi) {
+  // octave higher. rootName is always a letter name (e.g. "F♯"); notation
+  // only changes how the notes and the scale name are displayed.
+  function buildScale(typeKey, rootName, rootMidi, notation = "letters") {
     const type = SCALE_TYPES[typeKey];
     if (!type) throw new RangeError(`Unknown scale type: ${typeKey}`);
     const root = parseNoteName(rootName);
@@ -86,10 +95,11 @@
       throw new RangeError(`MIDI ${rootMidi} is not a ${rootName}`);
     }
     const notes = type.degrees.map(([steps, semitones]) =>
-      spellMidi(rootMidi + semitones, (root.letterIndex + steps) % 7)
+      spellMidi(rootMidi + semitones, (root.letterIndex + steps) % 7, notation)
     );
-    notes.push(spellMidi(rootMidi + 12, root.letterIndex));
-    return { typeKey, rootName, name: `${rootName} ${type.name}`, notes };
+    notes.push(spellMidi(rootMidi + 12, root.letterIndex, notation));
+    const displayRoot = noteName(root.letterIndex, root.accidental, notation);
+    return { typeKey, rootName, name: `${displayRoot} ${type.name}`, notes };
   }
 
   // MIDI notes for rootName whose whole octave fits within [lowMidi, highMidi].
@@ -108,8 +118,8 @@
     return candidates;
   }
 
-  function stringName(openMidi) {
-    return spellMidi(openMidi, naturalLetterFor(openMidi)).name;
+  function stringName(openMidi, notation) {
+    return spellMidi(openMidi, naturalLetterFor(openMidi), notation).name;
   }
 
   function naturalLetterFor(midi) {
@@ -121,12 +131,12 @@
   // Suggested starting spots on the two lowest strings, e.g. A2 in E
   // standard -> fret 5 on the low E string, or the open A string. Only a
   // hint: any fingering that plays the right pitches counts.
-  function startPositionHint(rootMidi, strings) {
+  function startPositionHint(rootMidi, strings, notation = "letters") {
     if (!strings || !strings.length) return null;
     const spots = strings.slice(0, 2).map((openMidi, index) => {
       const fret = rootMidi - openMidi;
       if (fret < 0 || fret > 12) return null;
-      const string = `${index === 0 ? "low " : ""}${stringName(openMidi)} string`;
+      const string = `${index === 0 ? "low " : ""}${stringName(openMidi, notation)} string`;
       return fret === 0 ? `the open ${string}` : `fret ${fret} on the ${string}`;
     }).filter(Boolean);
     if (!spots.length) return null;
@@ -137,6 +147,7 @@
     SCALE_TYPES,
     SCALE_SETS,
     parseNoteName,
+    noteName,
     spellMidi,
     buildScale,
     rootMidiCandidates,

@@ -62,3 +62,13 @@ test("suggests starting frets on the two lowest strings", () => {
     "Hint: try starting from fret 12 on the low E string, or fret 7 on the A string.");
   assert.equal(scales.startPositionHint(45, null), null);
 });
+
+test("spells scales and hints in solfège when asked", () => {
+  const scale = scales.buildScale("major", "A", 45, "solfege");
+  assert.equal(scale.name, "La major");
+  assert.deepEqual(labels(scale),
+    ["La2", "Si2", "Do♯3", "Re3", "Mi3", "Fa♯3", "Sol♯3", "La3"]);
+  assert.equal(scales.buildScale("major", "B♭", 46, "solfege").name, "Si♭ major");
+  assert.equal(scales.startPositionHint(45, [40, 45], "solfege"),
+    "Hint: try starting from fret 5 on the low Mi string, or the open La string.");
+});

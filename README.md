@@ -26,7 +26,9 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      but any fingering that plays the right pitches counts.
 
 - **Configurable sessions** - choose the octave, the number of answer options,
-  and letter (C D E) or solfège (Do Re Mi) note names.
+  and letter (C D E) or solfège (Do Re Mi) note names. The live-play modes
+  (Live note detection, Play the scale) also offer the note-name choice,
+  alongside the instrument range.
 
 - **Recorded piano samples** played and pitch-shifted with the Web Audio API.
 - **Live session statistics** - time, correct answers, incorrect answers, and question count.
