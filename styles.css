@@ -1032,6 +1032,58 @@ h1, h2, p { margin-top: 0; }
 
 .detect-panel.is-scale .detect-target { font-size: clamp(52px, 8vw, 92px); }
 
+/* Fretboard diagram shown after a scale is completed. */
+.scale-fretboard {
+  width: 100%;
+  max-width: 420px;
+  margin: 2px 0 12px;
+}
+
+.fretboard-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.fretboard-string { stroke: var(--staff-line); }
+.fretboard-fret { stroke: var(--hover-line); stroke-width: 1.2; }
+.fretboard-nut { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.fretboard-inlay { fill: var(--line); }
+
+.fretboard-fret-number,
+.fretboard-string-name {
+  fill: var(--muted);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 8px;
+  font-weight: 650;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.fretboard-string-name { text-anchor: start; }
+
+.fretboard-note circle {
+  fill: var(--surface);
+  stroke: var(--green);
+  stroke-width: 1.6;
+}
+
+.fretboard-note.is-root circle { fill: var(--green-button); stroke: var(--green-button); }
+.fretboard-note.is-open circle { stroke-dasharray: 2.2 1.6; }
+
+.fretboard-note-name {
+  fill: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 750;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.fretboard-note.is-root .fretboard-note-name { fill: white; }
+
+.scale-next-button { width: auto; min-height: 38px; padding-inline: 18px; }
+
 /* Octave checkboxes in the setup modal */
 .octave-fieldset {
   margin: 0 0 20px;
@@ -1410,6 +1462,12 @@ h1, h2, p { margin-top: 0; }
   .scale-name { font-size: 19px; }
   .scale-notes { gap: 4px; }
   .scale-note { min-width: 0; padding: 3px 5px; border-radius: 6px; font-size: 12px; }
+  .detect-panel.is-scale.is-fretboard { grid-template-rows: minmax(0, 1fr) auto; }
+  .detect-panel.is-fretboard .scale-notes { gap: 2px; }
+  .detect-panel.is-fretboard .scale-note { padding: 2px 3px; font-size: 11px; }
+  .detect-panel.is-fretboard .scale-card { margin-bottom: 0; }
+  .scale-fretboard { max-width: 290px; margin: 0 0 6px; }
+  .scale-next-button { min-height: 34px; font-size: 13px; }
   .read-screen { padding-top: 5px; }
   .read-panel {
     grid-template-columns: 1fr;
@@ -1554,6 +1612,9 @@ h1, h2, p { margin-top: 0; }
   .scale-notes { gap: 2px; }
   .scale-note { min-width: 0; padding: 2px 3px; border-radius: 5px; font-size: 11px; }
   .scale-note.is-current { box-shadow: 0 0 0 2px var(--focus-ring); }
+  .scale-fretboard { max-width: 300px; margin: 0 0 6px; }
+  .scale-fretboard .fretboard-svg { max-height: 34vh; }
+  .scale-next-button { min-height: 30px; padding-inline: 12px; font-size: 13px; }
 
   .detect-readout { font-size: clamp(36px, 15vh, 60px); }
   .detect-read-copy { margin: 8px 0; }

@@ -198,6 +198,8 @@
       const scaleSetField = document.querySelector("#scale-set-field");
       const scaleSetSelect = document.querySelector("#scale-set-select");
       const detectNotationSelect = document.querySelector("#detect-notation-select");
+      const scaleFretboard = document.querySelector("#scale-fretboard");
+      const scaleNextButton = document.querySelector("#scale-next-button");
 
       // Read-the-staff references.
       const readScreen = document.querySelector("#read-screen");
@@ -258,7 +260,9 @@
         scaleSet: "major-minor",
         scale: null,
         scaleIndex: 0,
-        scaleResults: []
+        scaleResults: [],
+        showingFretboard: false,
+        micBtnWasHidden: false
       };
       let detectMicCheckAttempt = 0;
       let detectModalKind = "note";
@@ -283,21 +287,21 @@
         { group: "Keyboards", value: "keys-37", label: "37 Keys (Mini Synth / Controller) - F2 - F5 (or C3 - C6), 3 Octaves", low: 41, high: 77 },
         { group: "Keyboards", value: "keys-32", label: "32 Keys (Ultra-compact / Melodica) - F2 - C5, ~2½ Octaves", low: 41, high: 72 },
         { group: "Keyboards", value: "keys-25", label: "25 Keys (Pocket / Travel Controller) - C3 - C5, 2 Octaves", low: 48, high: 72 },
-        { group: "Guitar (19 frets)", value: "guitar-e-standard", label: "E Standard - E2-B5", low: 40, high: 83, strings: [40, 45] },
-        { group: "Guitar (19 frets)", value: "guitar-drop-d", label: "Drop D - D2-B5", low: 38, high: 83, strings: [38, 45] },
-        { group: "Guitar (19 frets)", value: "guitar-d-standard", label: "D Standard - D2-A5", low: 38, high: 81, strings: [38, 43] },
-        { group: "Guitar (19 frets)", value: "guitar-drop-c", label: "Drop C - C2-A5", low: 36, high: 81, strings: [36, 43] },
-        { group: "4-string bass (19 frets)", value: "bass-4-e-standard", label: "E Standard - E1-D4", low: 28, high: 62, strings: [28, 33] },
-        { group: "4-string bass (19 frets)", value: "bass-4-drop-d", label: "Drop D - D1-D4", low: 26, high: 62, strings: [26, 33] },
-        { group: "4-string bass (19 frets)", value: "bass-4-d-standard", label: "D Standard - D1-C4", low: 26, high: 60, strings: [26, 31] },
-        { group: "4-string bass (19 frets)", value: "bass-4-drop-c", label: "Drop C - C1-C4", low: 24, high: 60, strings: [24, 31] },
-        { group: "5-string bass (19 frets)", value: "bass-5-e-standard", label: "E Standard - B0-D4", low: 23, high: 62, strings: [23, 28] },
+        { group: "Guitar (19 frets)", value: "guitar-e-standard", label: "E Standard - E2-B5", low: 40, high: 83, strings: [40, 45, 50, 55, 59, 64] },
+        { group: "Guitar (19 frets)", value: "guitar-drop-d", label: "Drop D - D2-B5", low: 38, high: 83, strings: [38, 45, 50, 55, 59, 64] },
+        { group: "Guitar (19 frets)", value: "guitar-d-standard", label: "D Standard - D2-A5", low: 38, high: 81, strings: [38, 43, 48, 53, 57, 62] },
+        { group: "Guitar (19 frets)", value: "guitar-drop-c", label: "Drop C - C2-A5", low: 36, high: 81, strings: [36, 43, 48, 53, 57, 62] },
+        { group: "4-string bass (19 frets)", value: "bass-4-e-standard", label: "E Standard - E1-D4", low: 28, high: 62, strings: [28, 33, 38, 43] },
+        { group: "4-string bass (19 frets)", value: "bass-4-drop-d", label: "Drop D - D1-D4", low: 26, high: 62, strings: [26, 33, 38, 43] },
+        { group: "4-string bass (19 frets)", value: "bass-4-d-standard", label: "D Standard - D1-C4", low: 26, high: 60, strings: [26, 31, 36, 41] },
+        { group: "4-string bass (19 frets)", value: "bass-4-drop-c", label: "Drop C - C1-C4", low: 24, high: 60, strings: [24, 31, 36, 41] },
+        { group: "5-string bass (19 frets)", value: "bass-5-e-standard", label: "E Standard - B0-D4", low: 23, high: 62, strings: [23, 28, 33, 38, 43] },
         { group: "5-string bass (19 frets)", value: "bass-5-drop-d", label: "Drop D - B0-D4", low: 23, high: 62 },
-        { group: "5-string bass (19 frets)", value: "bass-5-d-standard", label: "D Standard - A0-C4", low: 21, high: 60, strings: [21, 26] },
+        { group: "5-string bass (19 frets)", value: "bass-5-d-standard", label: "D Standard - A0-C4", low: 21, high: 60, strings: [21, 26, 31, 36, 41] },
         { group: "5-string bass (19 frets)", value: "bass-5-drop-c", label: "Drop C - G0-C4", low: 19, high: 60 },
-        { group: "6-string bass (19 frets)", value: "bass-6-e-standard", label: "E Standard - B0-G4", low: 23, high: 67, strings: [23, 28] },
+        { group: "6-string bass (19 frets)", value: "bass-6-e-standard", label: "E Standard - B0-G4", low: 23, high: 67, strings: [23, 28, 33, 38, 43, 48] },
         { group: "6-string bass (19 frets)", value: "bass-6-drop-d", label: "Drop D - B0-G4", low: 23, high: 67 },
-        { group: "6-string bass (19 frets)", value: "bass-6-d-standard", label: "D Standard - A0-F4", low: 21, high: 65, strings: [21, 26] },
+        { group: "6-string bass (19 frets)", value: "bass-6-d-standard", label: "D Standard - A0-F4", low: 21, high: 65, strings: [21, 26, 31, 36, 41, 46] },
         { group: "6-string bass (19 frets)", value: "bass-6-drop-c", label: "Drop C - G0-F4", low: 19, high: 65 },
         { group: "Custom", value: "custom", label: "Custom - choose octaves", custom: true }
       ];
@@ -1001,6 +1005,7 @@
         detectTargetKicker.textContent = isScale ? "Play the scale" : "Play this note";
         detectPanel.classList.toggle("is-scale", isScale);
         scaleCard.hidden = !isScale;
+        hideScaleFretboard();
         detect.scale = null;
         detectCopy.textContent = "Pluck the string. We're listening in the selected octaves.";
 
@@ -1118,6 +1123,7 @@
       }
 
       function startNextScale() {
+        hideScaleFretboard();
         const scale = pickRandomScale();
         if (!scale) {
           detectFeedback.textContent = "No scale fits this range. Go back and choose a wider range.";
@@ -1183,11 +1189,150 @@
           ? `${detect.scale.name} complete - every note clean!`
           : `${detect.scale.name} complete - ${clean} of ${total} notes played.`;
         detectFeedback.className = "feedback detect-feedback is-correct";
-        detectReadCopy.textContent = "Scale complete. Get ready for the next one.";
         const finished = detect.scale;
+        const fretboard = scales.fretboardPositions(finished.notes, detect.strings);
+        if (fretboard) {
+          detectReadCopy.textContent = "Scale complete. Here is one way to play it.";
+          setTimeout(() => {
+            if (detect.active && !detectScreen.hidden && detect.scale === finished) {
+              showScaleFretboard(fretboard);
+            }
+          }, SCALE_HIT_DELAY_MS);
+          return;
+        }
+        detectReadCopy.textContent = "Scale complete. Get ready for the next one.";
         setTimeout(() => {
           if (detect.active && !detectScreen.hidden && detect.scale === finished) startNextScale();
         }, SCALE_COMPLETE_DELAY_MS);
+      }
+
+      // Swap the target note, hint and mic button for a fretboard diagram of
+      // the scale just played. It stays until the player moves on.
+      function showScaleFretboard(fretboard) {
+        detect.showingFretboard = true;
+        detect.micBtnWasHidden = detectMicBtn.hidden;
+        detectTarget.hidden = true;
+        detectCopy.hidden = true;
+        detectMicBtn.hidden = true;
+        detectMicStatus.hidden = true;
+        detectPanel.classList.add("is-fretboard");
+        detectTargetKicker.textContent = "Scale complete";
+        scaleFretboard.replaceChildren(buildFretboardSVG(fretboard, detect.strings, detect.scale.name));
+        scaleFretboard.hidden = false;
+        scaleNextButton.hidden = false;
+        scaleNextButton.focus();
+      }
+
+      function hideScaleFretboard() {
+        if (!detect.showingFretboard) return;
+        detect.showingFretboard = false;
+        detectTarget.hidden = false;
+        detectCopy.hidden = false;
+        detectMicBtn.hidden = detect.micBtnWasHidden || detect.micEnabled;
+        detectMicStatus.hidden = false;
+        detectPanel.classList.remove("is-fretboard");
+        detectTargetKicker.textContent = detect.kind === "scale" ? "Play the scale" : "Play this note";
+        scaleFretboard.hidden = true;
+        scaleFretboard.replaceChildren();
+        scaleNextButton.hidden = true;
+      }
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      function svgElement(name, attributes = {}, text = null) {
+        const element = document.createElementNS(SVG_NS, name);
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
+        if (text !== null) element.textContent = text;
+        return element;
+      }
+
+      // A fretboard diagram, highest string on top as in tab: the strings, the
+      // frets around the scale's position (with the nut when open strings are
+      // used), the fret numbers, and a dot for each note, roots filled.
+      function buildFretboardSVG({ positions }, strings, scaleTitle) {
+        const frettedFrets = positions.map(p => p.fret).filter(fret => fret > 0);
+        const usesOpen = positions.some(p => p.fret === 0);
+        const firstFret = usesOpen ? 1 : Math.min(...frettedFrets);
+        const lastFret = Math.max(firstFret + 3, ...frettedFrets);
+        const cells = lastFret - firstFret + 1;
+
+        const width = 300;
+        const stringGap = 18;
+        const top = 12;
+        const left = 34;
+        const right = 10;
+        const height = top + (strings.length - 1) * stringGap + 26;
+        const cell = (width - left - right) / cells;
+        const yFor = string => top + (strings.length - 1 - string) * stringGap;
+        const xForFret = fret => fret === 0 ? left - 11 : left + (fret - firstFret + 0.5) * cell;
+        const bottom = yFor(0);
+
+        const svg = svgElement("svg", {
+          viewBox: `0 0 ${width} ${height}`,
+          class: "fretboard-svg",
+          role: "img",
+          "aria-label": `${scaleTitle} on the fretboard: ` + positions
+            .map(p => `${p.name} on ${scales.stringName(strings[p.string], detect.notation)} string ${p.fret === 0 ? "open" : `fret ${p.fret}`}`)
+            .join(", ")
+        });
+
+        // Position markers on the usual inlay frets.
+        for (let fret = firstFret; fret <= lastFret; fret++) {
+          const x = left + (fret - firstFret + 0.5) * cell;
+          const middle = (top + bottom) / 2;
+          if ([3, 5, 7, 9, 15, 17, 19].includes(fret)) {
+            svg.append(svgElement("circle", { cx: x, cy: middle, r: 3.5, class: "fretboard-inlay" }));
+          } else if (fret === 12) {
+            svg.append(svgElement("circle", { cx: x, cy: middle - stringGap, r: 3.5, class: "fretboard-inlay" }));
+            svg.append(svgElement("circle", { cx: x, cy: middle + stringGap, r: 3.5, class: "fretboard-inlay" }));
+          }
+        }
+
+        // Fret wires, with a thick nut when the diagram starts at fret 1.
+        for (let index = 0; index <= cells; index++) {
+          const x = left + index * cell;
+          const isNut = index === 0 && firstFret === 1;
+          svg.append(svgElement("line", {
+            x1: x, y1: top, x2: x, y2: bottom,
+            class: isNut ? "fretboard-nut" : "fretboard-fret"
+          }));
+          if (index < cells) {
+            svg.append(svgElement("text", {
+              x: x + cell / 2, y: bottom + 18, class: "fretboard-fret-number"
+            }, String(firstFret + index)));
+          }
+        }
+
+        // Strings and their open-string names.
+        strings.forEach((openMidi, string) => {
+          const y = yFor(string);
+          svg.append(svgElement("line", {
+            x1: left, y1: y, x2: width - right, y2: y,
+            class: "fretboard-string",
+            "stroke-width": 0.8 + (strings.length - 1 - string) * 0.25
+          }));
+          svg.append(svgElement("text", {
+            x: 8, y: y, class: "fretboard-string-name"
+          }, scales.stringName(openMidi, detect.notation)));
+        });
+
+        // One dot per scale note, labelled with its name.
+        positions.forEach(position => {
+          const x = xForFret(position.fret);
+          const y = yFor(position.string);
+          const group = svgElement("g", {
+            class: `fretboard-note${position.isRoot ? " is-root" : ""}${position.fret === 0 ? " is-open" : ""}`
+          });
+          group.append(svgElement("circle", { cx: x, cy: y, r: 8 }));
+          const label = position.name;
+          group.append(svgElement("text", {
+            x, y, class: "fretboard-note-name",
+            "font-size": label.length > 3 ? 5.4 : label.length > 2 ? 6.4 : 7.6
+          }, label));
+          svg.append(group);
+        });
+
+        return svg;
       }
 
       // A note with octave in the notation chosen for live play, e.g. "C♯4"
@@ -1371,6 +1516,10 @@
       }
 
       function skipDetectTarget() {
+        if (detect.active && detect.showingFretboard) {
+          startNextScale();
+          return;
+        }
         if (!detect.active || detect.locked || !detect.target) return;
 
         detect.locked = true;
@@ -1417,6 +1566,7 @@
         detect.stableLastSeenAt = null;
         detect.smoothedMidi = null;
         detect.lastHandledMidi = null;
+        hideScaleFretboard();
         detect.scale = null;
 
         detectMicBtn.textContent = "Enable microphone";
@@ -1767,6 +1917,9 @@
       });
       detectMicBtn.addEventListener("click", enableDetectMic);
       detectSkipBtn.addEventListener("click", skipDetectTarget);
+      scaleNextButton.addEventListener("click", () => {
+        if (detect.active && detect.showingFretboard) startNextScale();
+      });
       document.querySelector("#detect-back-button").addEventListener("click", stopDetectSession);
 
       function updateCarouselIndicators() {

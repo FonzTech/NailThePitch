@@ -118,7 +118,7 @@
     return candidates;
   }
 
-  function stringName(openMidi, notation) {
+  function stringName(openMidi, notation = "letters") {
     return spellMidi(openMidi, naturalLetterFor(openMidi), notation).name;
   }
 
@@ -143,6 +143,45 @@
     return `Hint: try starting from ${spots.join(", or ")}.`;
   }
 
+  // The first suggested start: the lowest string whose first 12 frets hold
+  // the root, as named first by startPositionHint.
+  function startPosition(rootMidi, strings) {
+    if (!strings || !strings.length) return null;
+    const string = strings.slice(0, 2).findIndex(openMidi =>
+      rootMidi - openMidi >= 0 && rootMidi - openMidi <= 12);
+    return string < 0 ? null : { string, fret: rootMidi - strings[string] };
+  }
+
+  // One way to finger the scale in a single position, starting from the
+  // suggested string and fret. Each note stays on the current string while it
+  // fits a box of about one finger per fret (one fret below the start up to
+  // four above it), otherwise it moves up to the next string. strings lists
+  // every open string from lowest to highest pitch.
+  function fretboardPositions(notes, strings) {
+    const start = startPosition(notes[0].midi, strings);
+    if (!start) return null;
+    const lowFret = Math.max(0, start.fret - 1);
+    const highFret = start.fret === 0 ? 4 : start.fret + 4;
+    const rootPitchClass = notes[0].midi % 12;
+    let string = start.string;
+
+    const positions = notes.map(note => {
+      let fret = note.midi - strings[string];
+      while (fret > highFret && string < strings.length - 1 && note.midi >= strings[string + 1]) {
+        string++;
+        fret = note.midi - strings[string];
+      }
+      return {
+        midi: note.midi,
+        name: note.name,
+        string,
+        fret,
+        isRoot: note.midi % 12 === rootPitchClass
+      };
+    });
+    return { start, lowFret, highFret, positions };
+  }
+
   const scales = {
     SCALE_TYPES,
     SCALE_SETS,
@@ -151,7 +190,10 @@
     spellMidi,
     buildScale,
     rootMidiCandidates,
-    startPositionHint
+    startPositionHint,
+    startPosition,
+    fretboardPositions,
+    stringName
   };
 
   if (typeof module === "object" && module.exports) {

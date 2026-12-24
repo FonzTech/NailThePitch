@@ -24,6 +24,9 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      only once the current one is detected correctly, or you skip it. A hint
      suggests where to start on the neck (e.g. fret 5 on the low E string),
      but any fingering that plays the right pitches counts.
+     When the scale is complete, a fretboard diagram shows one way to play
+     it, starting from the suggested string and fret, until you continue with
+     **Next scale** (guitar and bass ranges only).
 
 - **Configurable sessions** - choose the octave, the number of answer options,
   and letter (C D E) or solfège (Do Re Mi) note names. The live-play modes
@@ -178,7 +181,10 @@ before it counts as a hit. Detection covers C0-B8 (MIDI 12-119).
 **Play the scale** uses the same detector. Notes are spelled from their scale
 degrees (C♯ rather than D♭ in A major), and the scale's octave is picked so
 the whole scale fits your instrument's range. On guitar and bass, the root is
-also kept within the first 12 frets of the lowest string. After each correct
+also kept within the first 12 frets of the lowest string. The fretboard diagram
+keeps each note on the current string while it fits a box of about one
+finger per fret (one fret below the start to four above), then moves up to
+the next string. After each correct
 note, the note you just played is ignored while it keeps ringing, so it is
 not counted as a wrong note for the next target.
 

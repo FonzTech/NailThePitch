@@ -72,3 +72,36 @@ test("spells scales and hints in solfège when asked", () => {
   assert.equal(scales.startPositionHint(45, [40, 45], "solfege"),
     "Hint: try starting from fret 5 on the low Mi string, or the open La string.");
 });
+
+const E_STANDARD = [40, 45, 50, 55, 59, 64];
+const frets = board => board.positions.map(({ string, fret }) => `${string}:${fret}`);
+
+test("fingers A major from fret 5 on the low E string", () => {
+  const board = scales.fretboardPositions(scales.buildScale("major", "A", 45).notes, E_STANDARD);
+  assert.deepEqual(board.start, { string: 0, fret: 5 });
+  assert.deepEqual(frets(board), ["0:5", "0:7", "0:9", "1:5", "1:7", "1:9", "2:6", "2:7"]);
+  assert.deepEqual(board.positions.map(p => p.isRoot), [true, false, false, false, false, false, false, true]);
+});
+
+test("fingers E major in open position", () => {
+  const board = scales.fretboardPositions(scales.buildScale("major", "E", 40).notes, E_STANDARD);
+  assert.deepEqual(frets(board), ["0:0", "0:2", "0:4", "1:0", "1:2", "1:4", "2:1", "2:2"]);
+});
+
+test("every guitar scale fingering stays on the neck and matches its pitches", () => {
+  for (const [typeKey, type] of Object.entries(scales.SCALE_TYPES)) {
+    for (const rootName of type.roots) {
+      const rootMidi = scales.rootMidiCandidates(rootName, 40, 83, E_STANDARD)[0];
+      const board = scales.fretboardPositions(
+        scales.buildScale(typeKey, rootName, rootMidi).notes, E_STANDARD);
+      for (const { midi, string, fret } of board.positions) {
+        assert.ok(fret >= 0 && fret <= 19, `${rootName} ${typeKey}: fret ${fret}`);
+        assert.equal(E_STANDARD[string] + fret, midi);
+      }
+    }
+  }
+});
+
+test("has no fingering without a tuning", () => {
+  assert.equal(scales.fretboardPositions(scales.buildScale("major", "A", 45).notes, null), null);
+});
