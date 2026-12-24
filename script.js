@@ -1152,6 +1152,7 @@
       }
 
       function renderScaleNotes() {
+        scaleNotes.style.setProperty("--scale-columns", String(Math.ceil(detect.scale.notes.length / 2)));
         scaleNotes.replaceChildren(...detect.scale.notes.map((note, index) => {
           const item = document.createElement("li");
           item.className = "scale-note";

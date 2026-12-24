@@ -988,9 +988,11 @@ h1, h2, p { margin-top: 0; }
   letter-spacing: -.02em;
 }
 
+/* Two even rows: 4 + 4 for seven-note scales with the octave root, 3 + 3
+   for pentatonics. The script sets --scale-columns to half the note count. */
 .scale-notes {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--scale-columns, 4), max-content);
   justify-content: center;
   gap: 6px;
   margin: 0;
