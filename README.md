@@ -27,6 +27,9 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      The setup lets you practise all scales, major and natural minor, or a
      single family: major, minor (natural, harmonic, melodic - together or
      one at a time), or pentatonic (major, minor, or both).
+     On guitar and bass, **Starting fret** picks where the hint and diagram
+     start the scale: first positions (open strings to fret 4), other
+     positions (frets 5-12), or any position.
      When the scale is complete, a fretboard diagram shows one way to play
      it, starting from the suggested string and fret, until you continue with
      **Next scale** - or hands-free, by playing the instrument's lowest or

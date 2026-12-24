@@ -113,11 +113,16 @@
   // MIDI notes for rootName whose whole octave fits within [lowMidi, highMidi].
   // With an open-string tuning, prefer roots within the first 12 frets of the
   // lowest string, so the scale starts in a familiar low position.
-  function rootMidiCandidates(rootName, lowMidi, highMidi, strings = null) {
+  // With a "first" or "other" starting-fret choice, only roots that can be
+  // played within that fret range are kept.
+  function rootMidiCandidates(rootName, lowMidi, highMidi, strings = null, position = "any") {
     const { pitchClass } = parseNoteName(rootName);
     const candidates = [];
     for (let midi = lowMidi; midi + 12 <= highMidi; midi++) {
       if (midi % 12 === pitchClass) candidates.push(midi);
+    }
+    if (strings && strings.length && position !== "any") {
+      return candidates.filter(midi => startSpots(midi, strings, position).length > 0);
     }
     if (strings && strings.length) {
       const lowPosition = candidates.filter(midi => midi - strings[0] <= 12);
@@ -139,25 +144,41 @@
   // Suggested starting spots on the two lowest strings, e.g. A2 in E
   // standard -> fret 5 on the low E string, or the open A string. Only a
   // hint: any fingering that plays the right pitches counts.
-  function startPositionHint(rootMidi, strings, notation = "letters") {
-    if (!strings || !strings.length) return null;
-    const spots = strings.slice(0, 2).map((openMidi, index) => {
-      const fret = rootMidi - openMidi;
-      if (fret < 0 || fret > 12) return null;
-      const string = `${index === 0 ? "low " : ""}${stringName(openMidi, notation)} string`;
-      return fret === 0 ? `the open ${string}` : `fret ${fret} on the ${string}`;
-    }).filter(Boolean);
+  // Fret ranges for where the root may be played, by the "Starting fret"
+  // setting: first positions (open strings to fret 4), other positions
+  // (frets 5-12), or any position (frets 0-12).
+  const START_POSITIONS = {
+    any: { low: 0, high: 12 },
+    first: { low: 0, high: 4 },
+    other: { low: 5, high: 12 }
+  };
+
+  // Where the root can be played within the chosen fret range, lowest string
+  // first. The two lowest strings are used; first positions may also use the
+  // third string on 5+ string instruments, so every key (D and E♭ on guitar)
+  // has a first-position start.
+  function startSpots(rootMidi, strings, position = "any") {
+    if (!strings || !strings.length) return [];
+    const range = START_POSITIONS[position] || START_POSITIONS.any;
+    const count = position === "first" && strings.length >= 5 ? 3 : 2;
+    return strings.slice(0, count)
+      .map((openMidi, string) => ({ string, fret: rootMidi - openMidi }))
+      .filter(({ fret }) => fret >= range.low && fret <= range.high);
+  }
+
+  function startPositionHint(rootMidi, strings, notation = "letters", position = "any") {
+    const spots = startSpots(rootMidi, strings, position).map(({ string, fret }) => {
+      const name = `${string === 0 ? "low " : ""}${stringName(strings[string], notation)} string`;
+      return fret === 0 ? `the open ${name}` : `fret ${fret} on the ${name}`;
+    });
     if (!spots.length) return null;
     return `Hint: try starting from ${spots.join(", or ")}.`;
   }
 
-  // The first suggested start: the lowest string whose first 12 frets hold
-  // the root, as named first by startPositionHint.
-  function startPosition(rootMidi, strings) {
-    if (!strings || !strings.length) return null;
-    const string = strings.slice(0, 2).findIndex(openMidi =>
-      rootMidi - openMidi >= 0 && rootMidi - openMidi <= 12);
-    return string < 0 ? null : { string, fret: rootMidi - strings[string] };
+  // The first suggested start within the chosen fret range, as named first
+  // by startPositionHint.
+  function startPosition(rootMidi, strings, position = "any") {
+    return startSpots(rootMidi, strings, position)[0] || null;
   }
 
   // One way to finger the scale in a single position, starting from the
@@ -165,8 +186,8 @@
   // fits a box of about one finger per fret (one fret below the start up to
   // four above it), otherwise it moves up to the next string. strings lists
   // every open string from lowest to highest pitch.
-  function fretboardPositions(notes, strings) {
-    const start = startPosition(notes[0].midi, strings);
+  function fretboardPositions(notes, strings, position = "any") {
+    const start = startPosition(notes[0].midi, strings, position);
     if (!start) return null;
     const lowFret = Math.max(0, start.fret - 1);
     const highFret = start.fret === 0 ? 4 : start.fret + 4;
@@ -199,6 +220,8 @@
     buildScale,
     rootMidiCandidates,
     startPositionHint,
+    START_POSITIONS,
+    startSpots,
     startPosition,
     fretboardPositions,
     stringName

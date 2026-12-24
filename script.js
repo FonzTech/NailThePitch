@@ -197,6 +197,8 @@
       const scaleNotes = document.querySelector("#scale-notes");
       const scaleSetField = document.querySelector("#scale-set-field");
       const scaleSetSelect = document.querySelector("#scale-set-select");
+      const scalePositionField = document.querySelector("#scale-position-field");
+      const scalePositionSelect = document.querySelector("#scale-position-select");
       const detectNotationSelect = document.querySelector("#detect-notation-select");
       const scaleFretboard = document.querySelector("#scale-fretboard");
       const scaleNextButton = document.querySelector("#scale-next-button");
@@ -258,6 +260,8 @@
         targetLabel: "",
         strings: null,
         scaleSet: "major-minor",
+        // Starting fret range for Play the scale: "first", "other" or "any".
+        position: "any",
         scale: null,
         scaleIndex: 0,
         scaleResults: [],
@@ -818,6 +822,7 @@
           detectOctaveCheckboxes.append(label);
         });
         detectOctaveFields.hidden = detectRangeSelect.value !== "custom";
+        updateScalePositionField();
         detectModal.removeAttribute("inert");
         detectModal.hidden = false;
         detectMicCheckStatus.textContent = "Check microphone access before starting.";
@@ -828,8 +833,15 @@
         detectMicCheckBtn.focus();
       }
 
+      // The starting-fret choice only applies to fretted instruments.
+      function updateScalePositionField() {
+        const preset = detectRangePresets.find(item => item.value === detectRangeSelect.value);
+        scalePositionField.hidden = detectModalKind !== "scale" || !(preset && preset.strings);
+      }
+
       detectRangeSelect.addEventListener("change", () => {
         detectOctaveFields.hidden = detectRangeSelect.value !== "custom";
+        updateScalePositionField();
       });
 
       function closeDetectModal(stopStream = true) {
@@ -911,6 +923,7 @@
         detect.kind = detectModalKind;
         detect.strings = selectedPreset.strings || null;
         detect.scaleSet = scaleSetSelect.value;
+        detect.position = detect.strings ? scalePositionSelect.value : "any";
         detect.notation = detectNotationSelect.value;
 
         if (selectedPreset.custom) {
@@ -1115,7 +1128,7 @@
         const options = [];
         typeKeys.forEach(typeKey => {
           scales.SCALE_TYPES[typeKey].roots.forEach(rootName => {
-            scales.rootMidiCandidates(rootName, detect.rangeLowMidi, detect.rangeHighMidi, detect.strings)
+            scales.rootMidiCandidates(rootName, detect.rangeLowMidi, detect.rangeHighMidi, detect.strings, detect.position)
               .forEach(rootMidi => options.push({ typeKey, rootName, rootMidi }));
           });
         });
@@ -1142,7 +1155,7 @@
         detect.scaleIndex = 0;
         detect.scaleResults = scale.notes.map(() => null);
         scaleName.textContent = scale.name;
-        detectCopy.textContent = scales.startPositionHint(scale.notes[0].midi, detect.strings, detect.notation) ||
+        detectCopy.textContent = scales.startPositionHint(scale.notes[0].midi, detect.strings, detect.notation, detect.position) ||
           `Start from ${scale.notes[0].label} and play up to ${scale.notes.at(-1).label}.`;
 
         detect.questions++;
@@ -1199,7 +1212,7 @@
           : `${detect.scale.name} complete - ${clean} of ${total} notes played.`;
         detectFeedback.className = "feedback detect-feedback is-correct";
         const finished = detect.scale;
-        const fretboard = scales.fretboardPositions(finished.notes, detect.strings);
+        const fretboard = scales.fretboardPositions(finished.notes, detect.strings, detect.position);
         if (fretboard) {
           const lowest = detect.strings[0];
           const highest = detect.strings[detect.strings.length - 1];

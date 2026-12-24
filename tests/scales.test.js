@@ -116,3 +116,56 @@ test("every scale group in the setup lists known scale types", () => {
     typeKeys.forEach(typeKey => assert.ok(scales.SCALE_TYPES[typeKey], typeKey));
   }
 });
+
+test("limits starting spots to the chosen fret range", () => {
+  // A2: fret 5 on the low E string, or the open A string.
+  assert.deepEqual(scales.startSpots(45, E_STANDARD, "any"), [{ string: 0, fret: 5 }, { string: 1, fret: 0 }]);
+  assert.deepEqual(scales.startSpots(45, E_STANDARD, "first"), [{ string: 1, fret: 0 }]);
+  assert.deepEqual(scales.startSpots(45, E_STANDARD, "other"), [{ string: 0, fret: 5 }]);
+  assert.equal(scales.startPositionHint(45, E_STANDARD, "letters", "first"),
+    "Hint: try starting from the open A string.");
+  // D3 has a first-position start on the open D string.
+  assert.deepEqual(scales.startSpots(50, E_STANDARD, "first"), [{ string: 2, fret: 0 }]);
+  // A 4-string bass has no third-string starts.
+  assert.deepEqual(scales.startSpots(38, [28, 33, 38, 43], "first"), []);
+});
+
+test("every key has a guitar start in each fret range", () => {
+  for (const position of Object.keys(scales.START_POSITIONS)) {
+    for (const rootName of scales.SCALE_TYPES.major.roots) {
+      const found = scales.rootMidiCandidates(rootName, 40, 83, E_STANDARD, position)
+        .some(rootMidi => scales.startSpots(rootMidi, E_STANDARD, position).length > 0);
+      assert.ok(found, `${rootName} in ${position} positions`);
+    }
+  }
+});
+
+test("fingers first-position D major from the open D string", () => {
+  const board = scales.fretboardPositions(scales.buildScale("major", "D", 50).notes, E_STANDARD, "first");
+  assert.deepEqual(frets(board), ["2:0", "2:2", "2:4", "3:0", "3:2", "3:4", "4:2", "4:3"]);
+});
+
+test("other positions pick roots higher up the neck", () => {
+  // F2 is at fret 1; F3 can start at fret 8 on the A string.
+  assert.deepEqual(scales.rootMidiCandidates("F", 40, 83, E_STANDARD, "other"), [53]);
+  assert.deepEqual(scales.startSpots(53, E_STANDARD, "other"), [{ string: 1, fret: 8 }]);
+});
+
+test("every scale starts inside the chosen fret range and stays on the neck", () => {
+  for (const [position, range] of Object.entries(scales.START_POSITIONS)) {
+    for (const [typeKey, type] of Object.entries(scales.SCALE_TYPES)) {
+      for (const rootName of type.roots) {
+        for (const rootMidi of scales.rootMidiCandidates(rootName, 40, 83, E_STANDARD, position)) {
+          const board = scales.fretboardPositions(
+            scales.buildScale(typeKey, rootName, rootMidi).notes, E_STANDARD, position);
+          const where = `${rootName} ${typeKey} from ${rootMidi} (${position})`;
+          assert.ok(board.start.fret >= range.low && board.start.fret <= range.high, where);
+          for (const { midi, string, fret } of board.positions) {
+            assert.ok(fret >= 0 && fret <= 19, `${where}: fret ${fret}`);
+            assert.equal(E_STANDARD[string] + fret, midi, where);
+          }
+        }
+      }
+    }
+  }
+});
