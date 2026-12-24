@@ -1468,6 +1468,10 @@ h1, h2, p { margin-top: 0; }
   .detect-panel.is-fretboard .scale-notes { gap: 2px; }
   .detect-panel.is-fretboard .scale-note { padding: 2px 3px; font-size: 11px; }
   .detect-panel.is-fretboard .scale-card { margin-bottom: 0; }
+  .detect-panel.is-fretboard .detect-read-copy { display: block; margin: 4px 0 0; }
+  .detect-panel.is-fretboard .detect-read-side { padding-block: 10px; }
+  .detect-panel.is-fretboard .detect-readout { font-size: 34px; }
+  .detect-panel.is-fretboard .detect-bar { display: none; }
   .scale-fretboard { max-width: 290px; margin: 0 0 6px; }
   .scale-next-button { min-height: 34px; font-size: 13px; }
   .read-screen { padding-top: 5px; }

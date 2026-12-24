@@ -26,7 +26,9 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      but any fingering that plays the right pitches counts.
      When the scale is complete, a fretboard diagram shows one way to play
      it, starting from the suggested string and fret, until you continue with
-     **Next scale** (guitar and bass ranges only).
+     **Next scale** - or hands-free, by playing the instrument's lowest or
+     highest open string (E2 or E4 on a standard guitar). Guitar and bass
+     ranges only.
 
 - **Configurable sessions** - choose the octave, the number of answer options,
   and letter (C D E) or solfège (Do Re Mi) note names. The live-play modes

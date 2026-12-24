@@ -262,7 +262,13 @@
         scaleIndex: 0,
         scaleResults: [],
         showingFretboard: false,
-        micBtnWasHidden: false
+        micBtnWasHidden: false,
+        // While the fretboard is shown, playing one of these (the lowest and
+        // highest open strings) starts the next scale, like "Next scale".
+        proceedMidis: [],
+        // The scale's last note is ignored for proceeding until something
+        // else (or silence) is heard, so its ringing cannot skip ahead.
+        proceedBlockedMidi: null
       };
       let detectMicCheckAttempt = 0;
       let detectModalKind = "note";
@@ -1122,7 +1128,9 @@
         return scales.buildScale(typeKey, rootName, rootMidi, detect.notation);
       }
 
-      function startNextScale() {
+      // proceedMidi is the open string played to move on, if any: it is
+      // ignored while it rings, so it is not counted against the first note.
+      function startNextScale(proceedMidi = null) {
         hideScaleFretboard();
         const scale = pickRandomScale();
         if (!scale) {
@@ -1139,7 +1147,7 @@
 
         detect.questions++;
         detectQuestionCount.textContent = String(detect.questions);
-        setScaleTarget(null);
+        setScaleTarget(proceedMidi);
       }
 
       // Move to the current scale note. The note just played (if any) stays
@@ -1193,7 +1201,12 @@
         const finished = detect.scale;
         const fretboard = scales.fretboardPositions(finished.notes, detect.strings);
         if (fretboard) {
-          detectReadCopy.textContent = "Scale complete. Here is one way to play it.";
+          const lowest = detect.strings[0];
+          const highest = detect.strings[detect.strings.length - 1];
+          detect.proceedMidis = [lowest, highest];
+          detect.proceedBlockedMidi = finished.notes[finished.notes.length - 1].midi;
+          detectReadCopy.textContent =
+            `Scale complete. Play ${detectNoteLabel(lowest)} or ${detectNoteLabel(highest)} to proceed to next scale.`;
           setTimeout(() => {
             if (detect.active && !detectScreen.hidden && detect.scale === finished) {
               showScaleFretboard(fretboard);
@@ -1236,6 +1249,8 @@
         scaleFretboard.hidden = true;
         scaleFretboard.replaceChildren();
         scaleNextButton.hidden = true;
+        detect.proceedMidis = [];
+        detect.proceedBlockedMidi = null;
       }
 
       const SVG_NS = "http://www.w3.org/2000/svg";
@@ -1260,7 +1275,8 @@
         const width = 300;
         const stringGap = 18;
         const top = 12;
-        const left = 34;
+        // Room on the left for the string names, plus the open-string dots.
+        const left = usesOpen ? 46 : 34;
         const right = 10;
         const height = top + (strings.length - 1) * stringGap + 26;
         const cell = (width - left - right) / cells;
@@ -1313,7 +1329,7 @@
             "stroke-width": 0.8 + (strings.length - 1 - string) * 0.25
           }));
           svg.append(svgElement("text", {
-            x: 8, y: y, class: "fretboard-string-name"
+            x: 4, y: y, class: "fretboard-string-name"
           }, scales.stringName(openMidi, detect.notation)));
         });
 
@@ -1443,6 +1459,7 @@
         const freq = detectPitchFrequency();
         if (freq === null) {
           updateDetectReadout(null);
+          detect.proceedBlockedMidi = null;
           detect.stableMidi = null;
           detect.stableSince = null;
           detect.stableLastSeenAt = null;
@@ -1456,7 +1473,7 @@
         const smoothedFrequency = 440 * Math.pow(2, (detect.smoothedMidi - 69) / 12);
         updateDetectReadout(smoothedFrequency);
         const midi = Math.round(detect.smoothedMidi);
-        if (detect.locked) return;
+        if (detect.locked && !detect.showingFretboard) return;
 
         if (detect.stableMidi !== midi ||
             detect.stableLastSeenAt === null ||
@@ -1467,7 +1484,13 @@
         detect.stableLastSeenAt = now;
         if (now - detect.stableSince < DETECT_PITCH_CONFIRMATION_MS) return;
 
-        if (midi === detect.target.midi) {
+        if (detect.showingFretboard) {
+          if (midi !== detect.proceedBlockedMidi && detect.proceedMidis.includes(midi)) {
+            startNextScale(midi);
+            return;
+          }
+          if (midi !== detect.proceedBlockedMidi) detect.proceedBlockedMidi = null;
+        } else if (midi === detect.target.midi) {
           handleDetectHit(midi);
         } else if (detect.lastHandledMidi !== midi) {
           handleDetectMiss(midi);
@@ -1518,7 +1541,7 @@
 
       function skipDetectTarget() {
         if (detect.active && detect.showingFretboard) {
-          startNextScale();
+          startNextScale(null);
           return;
         }
         if (!detect.active || detect.locked || !detect.target) return;
@@ -1919,7 +1942,7 @@
       detectMicBtn.addEventListener("click", enableDetectMic);
       detectSkipBtn.addEventListener("click", skipDetectTarget);
       scaleNextButton.addEventListener("click", () => {
-        if (detect.active && detect.showingFretboard) startNextScale();
+        if (detect.active && detect.showingFretboard) startNextScale(null);
       });
       document.querySelector("#detect-back-button").addEventListener("click", stopDetectSession);
 
