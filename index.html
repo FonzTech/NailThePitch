@@ -308,9 +308,24 @@
       <label class="modal-field" for="scale-set-select" id="scale-set-field" hidden>
         <span class="modal-field-label">Scales</span>
         <select class="modal-select" id="scale-set-select">
-          <option value="major">Major</option>
-          <option value="major-minor" selected>Major &amp; natural minor</option>
-          <option value="all">All - adds harmonic, melodic &amp; pentatonic</option>
+          <optgroup label="Mixed">
+            <option value="all">All scales</option>
+            <option value="major-minor" selected>Major &amp; natural minor</option>
+          </optgroup>
+          <optgroup label="Major">
+            <option value="major">Major only</option>
+          </optgroup>
+          <optgroup label="Minor">
+            <option value="all-minor">All minor</option>
+            <option value="natural-minor">Natural minor only</option>
+            <option value="harmonic-minor">Harmonic minor only</option>
+            <option value="melodic-minor">Melodic minor only</option>
+          </optgroup>
+          <optgroup label="Pentatonic">
+            <option value="pentatonic">All pentatonic</option>
+            <option value="major-pentatonic">Major pentatonic only</option>
+            <option value="minor-pentatonic">Minor pentatonic only</option>
+          </optgroup>
         </select>
       </label>
       <label class="modal-field" for="detect-notation-select">

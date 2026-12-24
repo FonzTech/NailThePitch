@@ -24,6 +24,9 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      only once the current one is detected correctly, or you skip it. A hint
      suggests where to start on the neck (e.g. fret 5 on the low E string),
      but any fingering that plays the right pitches counts.
+     The setup lets you practise all scales, major and natural minor, or a
+     single family: major, minor (natural, harmonic, melodic - together or
+     one at a time), or pentatonic (major, minor, or both).
      When the scale is complete, a fretboard diagram shows one way to play
      it, starting from the suggested string and fret, until you continue with
      **Next scale** - or hands-free, by playing the instrument's lowest or

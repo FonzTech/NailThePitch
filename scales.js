@@ -46,10 +46,18 @@
     }
   };
 
+  // The scale groups offered in the Play the scale setup.
   const SCALE_SETS = {
-    major: ["major"],
+    all: Object.keys(SCALE_TYPES),
     "major-minor": ["major", "naturalMinor"],
-    all: Object.keys(SCALE_TYPES)
+    major: ["major"],
+    "all-minor": ["naturalMinor", "harmonicMinor", "melodicMinor"],
+    "natural-minor": ["naturalMinor"],
+    "harmonic-minor": ["harmonicMinor"],
+    "melodic-minor": ["melodicMinor"],
+    pentatonic: ["majorPentatonic", "minorPentatonic"],
+    "major-pentatonic": ["majorPentatonic"],
+    "minor-pentatonic": ["minorPentatonic"]
   };
 
   function parseNoteName(name) {

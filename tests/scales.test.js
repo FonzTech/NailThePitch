@@ -105,3 +105,14 @@ test("every guitar scale fingering stays on the neck and matches its pitches", (
 test("has no fingering without a tuning", () => {
   assert.equal(scales.fretboardPositions(scales.buildScale("major", "A", 45).notes, null), null);
 });
+
+test("every scale group in the setup lists known scale types", () => {
+  const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
+  const select = html.slice(html.indexOf('id="scale-set-select"'), html.indexOf("</select>", html.indexOf('id="scale-set-select"')));
+  const values = [...select.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(values.sort(), Object.keys(scales.SCALE_SETS).sort());
+  for (const typeKeys of Object.values(scales.SCALE_SETS)) {
+    assert.ok(typeKeys.length > 0);
+    typeKeys.forEach(typeKey => assert.ok(scales.SCALE_TYPES[typeKey], typeKey));
+  }
+});
