@@ -1474,6 +1474,38 @@ h1, h2, p { margin-top: 0; }
   .detect-panel.is-fretboard .detect-bar { display: none; }
   .scale-fretboard { max-width: 290px; margin: 0 0 6px; }
   .scale-next-button { min-height: 34px; font-size: 13px; }
+
+  /* Play the scale: the target card is a size container, so on tall phones
+     its contents grow with the card's height (cqh) and spread over it. */
+  .detect-panel.is-scale .detect-target-side {
+    container-type: size;
+    justify-content: space-evenly;
+    padding-block: 14px;
+  }
+  .detect-panel.is-scale .detect-target-side .detect-kicker { margin: 0; font-size: clamp(12px, 3.4cqh, 16px); }
+  .detect-panel.is-scale .detect-target-side .scale-card { gap: clamp(6px, 2cqh, 12px); margin: 0; }
+  .detect-panel.is-scale .detect-target-side .scale-name { font-size: clamp(19px, 6.5cqh, 32px); }
+  .detect-panel.is-scale .detect-target-side .scale-notes { gap: clamp(4px, 1.4cqh, 8px); }
+  .detect-panel.is-scale .detect-target-side .scale-note {
+    padding: clamp(3px, 1cqh, 6px) clamp(5px, 1.6cqh, 10px);
+    font-size: clamp(12px, 3.8cqh, 18px);
+  }
+  .detect-panel.is-scale .detect-target-side .detect-target { font-size: clamp(34px, 20cqh, 120px); }
+  .detect-panel.is-scale .detect-target-side .detect-copy {
+    max-width: 300px;
+    margin: 0;
+    font-size: clamp(13px, 3.6cqh, 17px);
+  }
+  .detect-panel.is-scale .detect-target-side .detect-mic-status { margin: 0; font-size: clamp(13px, 2.6cqh, 15px); }
+
+  /* With the fretboard diagram the card holds more, so sizes grow less. */
+  .detect-panel.is-fretboard .detect-target-side .scale-note {
+    padding: clamp(2px, .7cqh, 5px) clamp(3px, 1.2cqh, 8px);
+    font-size: clamp(11px, 2.5cqh, 15px);
+  }
+  .detect-panel.is-fretboard .detect-target-side .scale-name { font-size: clamp(19px, 4.5cqh, 28px); }
+  .detect-panel.is-fretboard .detect-target-side .scale-fretboard { max-width: none; margin: 0; }
+  .detect-panel.is-fretboard .detect-target-side .scale-next-button { min-height: clamp(34px, 7cqh, 44px); }
   .read-screen { padding-top: 5px; }
   .read-panel {
     grid-template-columns: 1fr;
@@ -1556,6 +1588,13 @@ h1, h2, p { margin-top: 0; }
   .detect-mic-check-status { margin-bottom: 12px; padding: 8px 12px; font-size: 13px; }
   .detect-mic-check-button { margin-bottom: 8px; }
 }
+/* Tall portrait phones (e.g. 360x800): the Play the scale target card gets
+   two thirds of the panel; its contents scale with it (see max-width 460px). */
+@media (max-width: 460px) and (min-height: 740px) {
+  .detect-panel.is-scale { grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); }
+  .detect-panel.is-scale.is-fretboard { grid-template-rows: minmax(0, 1fr) auto; }
+}
+
 /* Short landscape phones (e.g. 640x360): the live-play screens fill the
    viewport. The brand bar is hidden and the back button shares a row with
    the stats, so both detection panels get every remaining pixel of height. */
