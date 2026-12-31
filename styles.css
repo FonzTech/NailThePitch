@@ -254,8 +254,6 @@ h1, h2, p { margin-top: 0; }
   font-size: 14px;
 }
 
-.carousel-indicators { display: none; }
-
 .mode-grid {
   flex: 1;
   min-height: 0;
@@ -1330,59 +1328,29 @@ h1, h2, p { margin-top: 0; }
   .home-screen { justify-content: center; height: 100%; }
   .hero-title { font-size: clamp(40px, 11vw, 53px); }
   .hero-copy { max-width: 340px; font-size: 14px; line-height: 1.55; }
-  .carousel-indicators {
-    display: flex;
-    gap: 7px;
-    margin-bottom: 10px;
-  }
-  .carousel-indicator {
-    flex: 1;
-    min-width: 0;
-    height: 12px;
-    padding: 4px 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-  .carousel-indicator::before {
-    display: block;
-    height: 4px;
-    content: "";
-    background: var(--line);
-    border-radius: 999px;
-    transition: background-color .18s ease;
-  }
-  .carousel-indicator[aria-pressed="true"]::before { background: var(--green); }
-  .carousel-indicator:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 1px;
-    border-radius: 999px;
-  }
+  /* The game cards are a vertical list that scrolls inside the home screen.
+     The small padding keeps the hover lift and focus ring from clipping. */
+  .home-screen { justify-content: flex-start; }
   .mode-grid {
     display: flex;
-    flex-direction: row;
-    gap: 10px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 14px;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    margin-inline: -14px;
-    padding-inline: 14px;
+    margin: -4px -4px 0;
+    padding: 4px 4px 8px;
   }
-  .mode-grid::-webkit-scrollbar { display: none; }
   .mode-card {
-    flex: 0 0 100%;
+    flex: 0 0 auto;
     min-width: 0;
-    min-height: 71px;
-    padding: 10px 13px 10px 49px;
-    justify-content: center;
-    scroll-snap-align: start;
+    min-height: 0;
+    padding: 12px 40px 12px 14px;
   }
-  .mode-number { position: absolute; top: 12px; left: 13px; margin: 0; }
-  .mode-name { margin-top: 20px; margin-bottom: 3px; font-size: 17px; }
-  .mode-description { font-size: 14px; }
-  .mode-arrow { top: 25px; right: 14px; }
+  .mode-number { margin: 0 0 6px; }
+  .mode-name { margin-bottom: 3px; font-size: 17px; }
+  .mode-description { font-size: 14px; line-height: 1.4; }
+  .mode-arrow { top: 13px; right: 14px; }
   .mode-heading { margin-bottom: 8px; }
   .home-footer { font-size: 9px; }
   .game-top { margin-bottom: 10px; }
