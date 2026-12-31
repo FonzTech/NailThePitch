@@ -1939,6 +1939,7 @@
         const lowLedger = Math.floor(halfSpace);
         const suppressBottomLine =
           (midi === READ_LOW_MIDI && def.accidental === "flat") ||
+          (midi === READ_LOW_MIDI + 1 && def.letter === "B") ||
           (midi === READ_LOW_MIDI + 3 && def.accidental === "flat") ||
           (midi === READ_LOW_MIDI + 4) ||
           (midi === READ_LOW_MIDI + 5 && def.accidental === "sharp");
