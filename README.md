@@ -18,7 +18,9 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      microphone hear it and score your pitch against a target.
   5. **Read the staff** - a treble staff with a G clef shows a random note
      (natural, sharp, or flat) and you name it by sight; the note is also
-     played so you can link the written note to its sound.
+     played so you can link the written note to its sound. The setup chooses
+     the range: with ledger lines (B♭3 to B♭5), without ledger lines (notes on
+     the staff only, D4 to G5), or only ledger lines (below and above it).
   6. **Play the scale** - a random scale (e.g. A major) is listed note by
      note, and you play it ascending on your guitar. The next note unlocks
      only once the current one is detected correctly, or you skip it. A hint

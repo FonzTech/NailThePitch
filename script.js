@@ -160,6 +160,8 @@
       const noteNotationSelect = document.querySelector("#note-notation-select");
       const octaveStart = document.querySelector("#octave-start");
       const triadModeFields = document.querySelector("#triad-mode-fields");
+      const readModeFields = document.querySelector("#read-mode-fields");
+      const readLedgerSelect = document.querySelector("#read-ledger-select");
       const triadSetSelect = document.querySelector("#triad-set-select");
       const triadInversionSelect = document.querySelector("#triad-inversion-select");
       const triadStringsSelect = document.querySelector("#triad-strings-select");
@@ -246,7 +248,9 @@
         timerInterval: null,
         playTimer: null,
         currentQuestion: null,
-        answered: false
+        answered: false,
+        // "with", "without" or "only" ledger-line notes.
+        ledgers: "with"
       };
 
       // Live note detection (guitar) state.
@@ -730,7 +734,7 @@
         } else if (mode === "read") {
           octaveModalKicker.textContent = "05 / READ THE STAFF";
           octaveModalTitle.textContent = "Read the staff";
-          octaveModalCopy.textContent = "Do you want letter names (ABCDEFG) or solfège (Do Re Mi)?";
+          octaveModalCopy.textContent = "Choose which notes to read and the note names to use.";
           noteModeFields.hidden = true;
         } else {
           octaveModalKicker.textContent = "02 / STEP TWO";
@@ -740,6 +744,7 @@
         }
 
         triadModeFields.hidden = mode !== "triad";
+        readModeFields.hidden = mode !== "read";
         activeOctave = Number(octaveSelect.value) || 4;
         // Show and make the modal interactive.
         octaveModal.removeAttribute("inert");
@@ -751,6 +756,8 @@
         requestAnimationFrame(() => {
           if (mode === "triad") {
             triadSetSelect.focus();
+          } else if (mode === "read") {
+            readLedgerSelect.focus();
           } else if (noteModeFields.hidden) {
             noteNotationSelect.focus();
           } else {
@@ -772,7 +779,7 @@
         const notation = noteNotationSelect.value || "letters";
         closeOctaveModal();
         if (mode === "read") {
-          readStartSession(notation);
+          readStartSession(notation, readLedgerSelect.value);
         } else if (mode === "triad") {
           triadStartSession(notation, triadSetSelect.value, triadInversionSelect.value !== "root",
             triadStringsSelect.value);
@@ -1922,6 +1929,55 @@
         return null;
       }
 
+      // Staff-line positions (bottom line = 0, top line = 4) of the ledger
+      // lines a note needs. A line is drawn for every position from the first
+      // ledger up to (and including) the note's line, so notes resting in
+      // spaces also show the line beneath them. The two lowest and two
+      // highest notes in range skip their outermost line.
+      function readLedgerPositions(midi, def) {
+        const halfSpace = readLetterHalfSpace(def.letter, Math.floor(midi / 12) - 1);
+        const lowLedger = Math.floor(halfSpace);
+        const suppressBottomLine =
+          (midi === READ_LOW_MIDI && def.accidental === "flat") ||
+          (midi === READ_LOW_MIDI + 3 && def.accidental === "flat") ||
+          (midi === READ_LOW_MIDI + 4) ||
+          (midi === READ_LOW_MIDI + 5 && def.accidental === "sharp");
+        const suppressTopLine =
+          (midi === READ_HIGH_MIDI && def.accidental === "flat") ||
+          (midi === READ_HIGH_MIDI - 2 && def.accidental === "sharp") ||
+          (midi === READ_HIGH_MIDI - 3) ||
+          (midi === READ_HIGH_MIDI - 4 && def.accidental === "flat");
+        const positions = [];
+        if (lowLedger < 0) {
+          for (let pos = -1; pos >= lowLedger; pos--) {
+            if (suppressBottomLine && pos === lowLedger) continue;
+            positions.push(pos);
+          }
+        } else if (halfSpace > 4) {
+          for (let pos = 5; pos <= Math.ceil(halfSpace); pos++) {
+            if (suppressTopLine && pos === Math.ceil(halfSpace)) continue;
+            positions.push(pos);
+          }
+        }
+        return positions;
+      }
+
+      // Every note the staff game can ask (each MIDI note in range with each
+      // of its spellings), filtered by the "Ledger lines" setting: "with"
+      // (all notes), "without" (no ledger lines) or "only" (ledger lines).
+      function readQuestionPool() {
+        const pool = [];
+        for (let midi = READ_LOW_MIDI; midi <= READ_HIGH_MIDI; midi++) {
+          readSpellingDefs(midi).forEach(def => {
+            const ledgers = readLedgerPositions(midi, def).length;
+            if (read.ledgers === "without" && ledgers > 0) return;
+            if (read.ledgers === "only" && ledgers === 0) return;
+            pool.push({ midi, def });
+          });
+        }
+        return pool;
+      }
+
       // Build the treble-staff SVG with a G clef and the requested note.
       function buildReadStaffSVG(midi, def) {
         const octave = Math.floor(midi / 12) - 1;
@@ -1943,34 +1999,10 @@
           lines.push(`<line x1="${staffLeft}" y1="${y}" x2="${staffRight}" y2="${y}"/>`);
         }
 
-        // Ledger lines below/above the staff. Draw a line for every staff-line
-        // position from the first ledger up to (and including) the note's line,
-        // so notes resting in spaces also show the line beneath them. The two
-        // lowest and two highest notes in range skip their outermost line.
-        const ledgerSVG = [];
-        const lowLedger = Math.floor(halfSpace);
-        console.log();
-        const suppressBottomLine =
-          (midi === READ_LOW_MIDI && def.accidental === "flat") ||
-          (midi === READ_LOW_MIDI + 3 && def.accidental === "flat") ||
-          (midi === READ_LOW_MIDI + 4) ||
-          (midi === READ_LOW_MIDI + 5 && def.accidental === "sharp");
-        const suppressTopLine =
-          (midi === READ_HIGH_MIDI && def.accidental === "flat") ||
-          (midi === READ_HIGH_MIDI - 2 && def.accidental === "sharp") ||
-          (midi === READ_HIGH_MIDI - 3) ||
-          (midi === READ_HIGH_MIDI - 4 && def.accidental === "flat");
-        if (lowLedger < 0) {
-          for (let pos = -1; pos >= lowLedger; pos--) {
-            if (suppressBottomLine && pos === lowLedger) continue;
-            ledgerSVG.push(readLedgerLine(staffLeft + 48, staffBottom - pos * gap));
-          }
-        } else if (halfSpace > 4) {
-          for (let pos = 5; pos <= Math.ceil(halfSpace); pos++) {
-            if (suppressTopLine && pos === Math.ceil(halfSpace)) continue;
-            ledgerSVG.push(readLedgerLine(staffLeft + 48, staffTop - (pos - 4) * gap));
-          }
-        }
+        // Ledger lines below/above the staff (see readLedgerPositions).
+        const ledgerSVG = readLedgerPositions(midi, def).map(pos => pos < 0
+          ? readLedgerLine(staffLeft + 48, staffBottom - pos * gap)
+          : readLedgerLine(staffLeft + 48, staffTop - (pos - 4) * gap));
 
         // The accidental (♯/♭) sits just to the left of the notehead, aligned
         // with the note's y position.
@@ -2070,8 +2102,12 @@
             readSpellingDefs(midi)[0] ||
             readStaffDefs().find(d => d.midi === midi % 12);
         } else {
-          const candidates = readSpellingDefs(midi);
-          def = candidates[randomInt(0, candidates.length - 1)];
+          const pool = readQuestionPool();
+          const previous = read.currentQuestion;
+          const fresh = pool.filter(item => !previous ||
+            item.midi !== previous.note.midi || item.def.name !== previous.def.name);
+          const choices = fresh.length ? fresh : pool;
+          ({ midi, def } = choices[randomInt(0, choices.length - 1)]);
         }
         const note = pitchFromMidi(midi);
         const currentName = def.name;
@@ -2105,8 +2141,10 @@
         readQuestionCount.textContent = String(read.questions);
       }
 
-      function readStartSession(notation) {
+      function readStartSession(notation, ledgers = "with") {
         activeMode = "read";
+        read.ledgers = ["with", "without", "only"].includes(ledgers) ? ledgers : "with";
+        read.currentQuestion = null;
         activeNotation = (notation === "solfege") ? "solfege" : "letters";
         read.active = true;
         read.correctCount = 0;
