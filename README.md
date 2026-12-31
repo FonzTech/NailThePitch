@@ -10,7 +10,7 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
 
 ## Features
 
-- **Six training modes:**
+- **Seven training modes:**
   1. **Find the octave** - hear the pitch and pinpoint its place.
   2. **Name the note** - recognize the note, whatever the octave.
   3. **Note & octave** - the full picture: identify note and octave in one go.
@@ -30,6 +30,14 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
      On guitar and bass, **Starting fret** picks where the hint and diagram
      start the scale: first positions (open strings to fret 4), other
      positions (frets 5-12), or any position.
+  7. **Guess the triad** - a three-note chord shape is drawn on a guitar
+     fretboard and strummed; name it from six choices (e.g. A minor). After
+     you answer, the note names appear and the root is highlighted. The setup
+     picks the triads (all, major & minor, major/minor/diminished, or one
+     kind: major, minor, diminished or augmented), the shapes (root position
+     and inversions, or root position only), the strings (all sets, low or
+     high strings, or one set such as 3-2-1), and the note names. The root is
+     always on frets 0-12; the 3rd and 5th may sit higher.
      When the scale is complete, a fretboard diagram shows one way to play
      it, starting from the suggested string and fret, until you continue with
      **Next scale** - or hands-free, by playing the instrument's lowest or
@@ -57,7 +65,7 @@ Nail The Pitch is a small web app for training your **absolute pitch**, one note
 | JavaScript (vanilla) | Game logic and piano sample playback |
 | Web Audio API | Sample playback and pitch shifting (MIDI 36-95) |
 | getUserMedia + autocorrelation | Live microphone pitch detection (`get-pitch.js`) |
-| Scale theory | Scale spelling, root choice and fret hints (`scales.js`) |
+| Scale theory | Scale and triad spelling, root choice, fret hints and chord shapes (`scales.js`) |
 | Node.js test runner | Automated pitch-detection tests (no packages) |
 
 ## Installation
@@ -119,13 +127,14 @@ repo root/
 ├── styles.css          # Styling, layout, animations, and dark theme
 ├── script.js           # Game logic, sample playback, mic and staff rendering
 ├── get-pitch.js        # Autocorrelation pitch detector (browser and Node)
-├── scales.js           # Scale spelling and fret hints (browser and Node)
+├── scales.js           # Scale and triad theory, fret hints and shapes (browser and Node)
 ├── C2.wav-C7.wav       # Piano samples
 ├── favicon.png         # Site favicon
 ├── .github/workflows/  # GitHub Action that runs the tests and deploys
 ├── tests/
 │   ├── get-pitch.test.js  # Pitch-detection tests (node --test)
 │   ├── scales.test.js     # Scale spelling and hint tests
+│   ├── triads.test.js     # Triad spelling and shape tests
 │   └── *.wav              # Guitar pluck fixtures, e.g. E2.wav, Fsharp4.wav
 ├── LICENSE.md          # LGPL-3.0 license text
 ├── README.md           # Project documentation

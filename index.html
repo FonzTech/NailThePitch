@@ -81,6 +81,12 @@
             <span class="mode-description">Play a random scale on your guitar, note by note.</span>
             <span class="mode-arrow" aria-hidden="true">↗</span>
           </button>
+          <button class="mode-card" type="button" data-mode="triad">
+            <span class="mode-number">07 / GUESS THE TRIAD</span>
+            <span class="mode-name">Guess the triad</span>
+            <span class="mode-description">See a chord shape on the fretboard, hear it, and name it.</span>
+            <span class="mode-arrow" aria-hidden="true">↗</span>
+          </button>
         </div>
         <footer class="home-footer">
           <span>NO SCORES TO CHASE. JUST PROGRESS TO MAKE.</span>
@@ -195,6 +201,53 @@
         <p class="feedback detect-feedback" id="detect-feedback" role="status" aria-live="polite"></p>
       </section>
 
+      <section class="read-screen triad-screen" id="triad-screen" aria-label="Guess the triad" hidden>
+        <div class="game-top">
+          <button class="back-button" id="triad-back-button" type="button">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M12.5 4.5 7 10l5.5 5.5M7.5 10h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Back to menu
+          </button>
+          <div class="game-mode-label">Now training<strong id="triad-mode-name">Guess the triad</strong></div>
+        </div>
+
+        <div class="stats" aria-label="Session statistics">
+          <div class="stat"><span class="stat-label">Time</span><strong class="stat-value" id="triad-timer">00:00</strong></div>
+          <div class="stat stat-correct"><span class="stat-label">Correct</span><strong class="stat-value" id="triad-correct-count">0</strong></div>
+          <div class="stat stat-incorrect"><span class="stat-label">Incorrect</span><strong class="stat-value" id="triad-incorrect-count">0</strong></div>
+          <div class="stat"><span class="stat-label">Questions</span><strong class="stat-value" id="triad-question-count">0</strong></div>
+        </div>
+
+        <div class="read-panel">
+          <section class="read-staff-side triad-shape-side" aria-label="Triad shape on the fretboard">
+            <figure class="triad-fretboard" id="triad-fretboard"></figure>
+            <div class="listen-panel read-listen triad-listen">
+              <div class="sound-orb" id="triad-sound-orb">
+                <button class="play-button" id="triad-play-button" type="button" aria-label="Hear the chord again">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M8 5.8c0-.78.85-1.26 1.52-.86l9.1 5.39a1 1 0 0 1 0 1.72l-9.1 5.39A1 1 0 0 1 8 16.58V5.8Z" fill="currentColor"/>
+                  </svg>
+                </button>
+              </div>
+              <p class="listen-hint">Look at the shape, then hear it again.</p>
+            </div>
+          </section>
+          <section class="read-answer-side" aria-labelledby="triad-question-title">
+            <p class="question-kicker">Your turn</p>
+            <h2 class="question-title" id="triad-question-title">Which triad is this?</h2>
+            <p class="question-copy" id="triad-question-copy">Read the three notes on the fretboard and name the chord.</p>
+            <div class="answer-grid triad-answer-grid" id="triad-answer-grid" role="group" aria-label="Answer choices"></div>
+            <p class="feedback" id="triad-feedback" role="status" aria-live="polite"></p>
+            <div class="next-button-parent">
+              <button class="next-button" id="triad-next-button" type="button" hidden>
+                Next triad <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <section class="read-screen" id="read-screen" aria-label="Read the staff" hidden>
         <div class="game-top">
           <button class="back-button" id="read-back-button" type="button">
@@ -270,6 +323,47 @@
             <option value="8">8</option>
             <option value="10">10</option>
             <option value="12">12</option>
+          </select>
+        </label>
+      </div>
+      <div id="triad-mode-fields" hidden>
+        <label class="modal-field" for="triad-set-select">
+          <span class="modal-field-label">Triads</span>
+          <select class="modal-select" id="triad-set-select" name="triad-set">
+            <optgroup label="Mixed">
+              <option value="all">All triads</option>
+              <option value="major-minor" selected>Major &amp; minor</option>
+              <option value="major-minor-diminished">Major, minor &amp; diminished</option>
+            </optgroup>
+            <optgroup label="One kind">
+              <option value="major">Major only</option>
+              <option value="minor">Minor only</option>
+              <option value="diminished">Diminished only</option>
+              <option value="augmented">Augmented only</option>
+            </optgroup>
+          </select>
+        </label>
+        <label class="modal-field" for="triad-inversion-select">
+          <span class="modal-field-label">Shapes</span>
+          <select class="modal-select" id="triad-inversion-select" name="triad-inversions">
+            <option value="all" selected>Root position &amp; inversions</option>
+            <option value="root">Root position only</option>
+          </select>
+        </label>
+        <label class="modal-field" for="triad-strings-select">
+          <span class="modal-field-label">Strings</span>
+          <select class="modal-select" id="triad-strings-select" name="triad-strings">
+            <optgroup label="Groups">
+              <option value="all" selected>All string sets</option>
+              <option value="low">Low strings (6-5-4, 5-4-3)</option>
+              <option value="high">High strings (4-3-2, 3-2-1)</option>
+            </optgroup>
+            <optgroup label="One set">
+              <option value="6-5-4">Strings 6-5-4 (E A D)</option>
+              <option value="5-4-3">Strings 5-4-3 (A D G)</option>
+              <option value="4-3-2">Strings 4-3-2 (D G B)</option>
+              <option value="3-2-1">Strings 3-2-1 (G B E)</option>
+            </optgroup>
           </select>
         </label>
       </div>

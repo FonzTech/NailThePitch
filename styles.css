@@ -258,8 +258,10 @@ h1, h2, p { margin-top: 0; }
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  /* Seven games: 4 + 3 on wide screens, 3 columns on mid widths and 2 on
+     narrow ones (phones use a vertical list, see max-width 460px). */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: 13px;
 }
 
@@ -289,6 +291,8 @@ h1, h2, p { margin-top: 0; }
 }
 
 .mode-number {
+  /* Leave room for the ↗ arrow in the top-right corner. */
+  padding-right: 22px;
   margin-bottom: 13px;
   color: var(--muted-2);
   font-size: 14px;
@@ -1084,6 +1088,15 @@ h1, h2, p { margin-top: 0; }
 
 .scale-next-button { width: auto; min-height: 38px; padding-inline: 18px; }
 
+/* ---- Guess the triad (on the read-the-staff layout) ---- */
+.triad-fretboard {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 0 clamp(10px, 2.4vh, 22px);
+}
+
+.triad-answer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 /* Octave checkboxes in the setup modal */
 .octave-fieldset {
   margin: 0 0 20px;
@@ -1287,6 +1300,10 @@ h1, h2, p { margin-top: 0; }
   box-shadow: var(--shadow);
 }
 
+@media (max-width: 960px) {
+  .mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 680px) {
   .app { padding: 16px 18px; }
   .topbar { min-height: 39px; }
@@ -1294,7 +1311,7 @@ h1, h2, p { margin-top: 0; }
   .top-note { font-size: 14px; }
   .home-screen { padding-block: 10px 0; }
   .hero-copy { margin: 12px 0 23px; }
-  .mode-grid { gap: 8px; }
+  .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .mode-card { min-height: 129px; padding: 14px 12px; }
   .mode-number { font-size: 12px; margin-bottom: 10px; }
   .mode-arrow { top: 14px; right: 12px; }
@@ -1511,6 +1528,30 @@ h1, h2, p { margin-top: 0; }
     text-align: center;
   }
   .read-answer-side .answer-grid { justify-content: center; }
+
+  /* Guess the triad: the play button sits beside the fretboard (not over
+     it), and the answer side is compact so the shape gets the height. */
+  .triad-shape-side { gap: 10px; padding: 10px 12px; }
+  .triad-fretboard {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    max-width: 300px;
+    margin: 0;
+  }
+  .triad-shape-side .listen-panel.triad-listen {
+    position: static;
+    transform: none;
+    z-index: auto;
+    margin: 0;
+  }
+  .triad-listen .sound-orb { width: 56px; }
+  .triad-screen .read-answer-side { padding: 12px 12px 10px; }
+  .triad-screen .read-answer-side .question-kicker,
+  .triad-screen .read-answer-side .question-copy { display: none; }
+  .triad-screen .read-answer-side .question-title { margin-bottom: 10px; font-size: clamp(21px, 6vw, 26px); }
+  .triad-answer-grid { gap: 6px; }
+  .triad-answer-grid .answer-button { min-height: 42px; }
 }
 
 @media (max-height: 700px) and (min-width: 461px) {
@@ -1561,6 +1602,10 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 460px) and (min-height: 740px) {
   .detect-panel.is-scale { grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); }
   .detect-panel.is-scale.is-fretboard { grid-template-rows: minmax(0, 1fr) auto; }
+
+  /* Guess the triad: room for a full-width fretboard under the play button. */
+  .triad-shape-side { flex-direction: column; gap: 8px; }
+  .triad-fretboard { width: 100%; max-width: 360px; }
 }
 
 /* Short landscape phones (e.g. 640x360): the live-play screens fill the

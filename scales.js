@@ -211,6 +211,133 @@
     return { start, lowFret, highFret, positions };
   }
 
+  // ---- Triads (Guess the triad) ----
+
+  // Each chord tone is [letter steps above the root, semitones above the
+  // root]. Roots are chosen so no tone needs a double accidental.
+  const TRIAD_TYPES = {
+    major: {
+      name: "major",
+      roots: MAJOR_ROOTS,
+      tones: [[0, 0], [2, 4], [4, 7]]
+    },
+    minor: {
+      name: "minor",
+      roots: MINOR_ROOTS,
+      tones: [[0, 0], [2, 3], [4, 7]]
+    },
+    diminished: {
+      name: "diminished",
+      roots: ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"],
+      tones: [[0, 0], [2, 3], [4, 6]]
+    },
+    augmented: {
+      name: "augmented",
+      roots: ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭"],
+      tones: [[0, 0], [2, 4], [4, 8]]
+    }
+  };
+
+  // The string sets offered in the Guess the triad setup, as the index of
+  // each set's lowest string on a six-string guitar (0 = strings 6-5-4).
+  const TRIAD_STRING_SETS = {
+    all: [0, 1, 2, 3],
+    low: [0, 1],
+    high: [2, 3],
+    "6-5-4": [0],
+    "5-4-3": [1],
+    "4-3-2": [2],
+    "3-2-1": [3]
+  };
+
+  // The triad groups offered in the Guess the triad setup.
+  const TRIAD_SETS = {
+    all: ["major", "minor", "diminished", "augmented"],
+    "major-minor": ["major", "minor"],
+    "major-minor-diminished": ["major", "minor", "diminished"],
+    major: ["major"],
+    minor: ["minor"],
+    diminished: ["diminished"],
+    augmented: ["augmented"]
+  };
+
+  // A triad in close root position from rootMidi: root, 3rd and 5th, each
+  // spelled from its chord degree (C♯ E G♯ for C♯ minor).
+  function buildTriad(typeKey, rootName, rootMidi, notation = "letters") {
+    const type = TRIAD_TYPES[typeKey];
+    if (!type) throw new RangeError(`Unknown triad type: ${typeKey}`);
+    const root = parseNoteName(rootName);
+    if (rootMidi % 12 !== root.pitchClass) {
+      throw new RangeError(`MIDI ${rootMidi} is not a ${rootName}`);
+    }
+    const notes = type.tones.map(([steps, semitones]) =>
+      spellMidi(rootMidi + semitones, (root.letterIndex + steps) % 7, notation)
+    );
+    const displayRoot = noteName(root.letterIndex, root.accidental, notation);
+    return { typeKey, rootName, name: `${displayRoot} ${type.name}`, notes };
+  }
+
+  // Close triad shapes on three adjacent strings, lowest note first: root
+  // position (root, 3rd, 5th), first inversion (3rd, 5th, root) and second
+  // inversion (5th, root, 3rd). Offsets are semitones from the root.
+  function inversionOffsets(type) {
+    const [, third] = type.tones[1];
+    const [, fifth] = type.tones[2];
+    return [
+      { inversion: 0, tones: [0, 1, 2], offsets: [0, third, fifth] },
+      { inversion: 1, tones: [1, 2, 0], offsets: [third - 12, fifth - 12, 0] },
+      { inversion: 2, tones: [2, 0, 1], offsets: [fifth - 12, 0, third] }
+    ];
+  }
+
+  // Every way to play the triad on three adjacent strings with the root on
+  // frets 0 to maxRootFret. The 3rd and 5th may sit on any fret up to maxFret
+  // (so above fret 12 too), all within maxSpan frets of each other (open
+  // strings don't count towards the span). With inversions false only root
+  // position shapes are returned. stringSets limits the shapes to the string
+  // sets starting at those indices (0 = lowest three strings); null allows
+  // every set. strings lists the open strings from lowest to highest pitch.
+  function triadVoicings(typeKey, rootName, strings,
+    { inversions = true, stringSets = null, maxRootFret = 12, maxFret = 19, maxSpan = 4 } = {}) {
+    const type = TRIAD_TYPES[typeKey];
+    if (!type) throw new RangeError(`Unknown triad type: ${typeKey}`);
+    const { pitchClass } = parseNoteName(rootName);
+    const shapes = inversionOffsets(type).filter(shape => inversions || shape.inversion === 0);
+    const voicings = [];
+    for (let string = 0; string + 2 < strings.length; string++) {
+      if (stringSets && !stringSets.includes(string)) continue;
+      for (const { inversion, tones, offsets } of shapes) {
+        const rootIndex = tones.indexOf(0);
+        for (let rootFret = 0; rootFret <= maxRootFret; rootFret++) {
+          const rootMidi = strings[string + rootIndex] + rootFret;
+          if (rootMidi % 12 !== pitchClass) continue;
+          const midis = offsets.map(offset => rootMidi + offset);
+          const frets = midis.map((midi, index) => midi - strings[string + index]);
+          if (frets.some(fret => fret < 0 || fret > maxFret)) continue;
+          const fretted = frets.filter(fret => fret > 0);
+          if (fretted.length && Math.max(...fretted) - Math.min(...fretted) > maxSpan) continue;
+          voicings.push({ rootMidi, inversion, string, tones, midis, frets });
+        }
+      }
+    }
+    return voicings;
+  }
+
+  // Fretboard positions for one voicing (lowest string first), in the shape
+  // the diagram draws. Note names come from the triad's spelling.
+  function triadPositions(triad, voicing) {
+    return voicing.midis.map((midi, index) => {
+      const tone = voicing.tones[index];
+      return {
+        midi,
+        name: triad.notes[tone].name,
+        string: voicing.string + index,
+        fret: voicing.frets[index],
+        isRoot: tone === 0
+      };
+    });
+  }
+
   const scales = {
     SCALE_TYPES,
     SCALE_SETS,
@@ -224,7 +351,13 @@
     startSpots,
     startPosition,
     fretboardPositions,
-    stringName
+    stringName,
+    TRIAD_TYPES,
+    TRIAD_SETS,
+    TRIAD_STRING_SETS,
+    buildTriad,
+    triadVoicings,
+    triadPositions
   };
 
   if (typeof module === "object" && module.exports) {

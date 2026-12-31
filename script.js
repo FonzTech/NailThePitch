@@ -34,6 +34,12 @@
           copy: "Play every note of the scale in order on your guitar.",
           kicker: "Live play"
         },
+        triad: {
+          name: "Guess the triad",
+          title: "Which triad is this?",
+          copy: "Read the three notes on the fretboard and name the chord.",
+          kicker: "Your turn"
+        },
         read: {
           name: "Read the staff",
           title: "Which note is written here?",
@@ -153,6 +159,23 @@
       const noteCountSelect = document.querySelector("#note-count-select");
       const noteNotationSelect = document.querySelector("#note-notation-select");
       const octaveStart = document.querySelector("#octave-start");
+      const triadModeFields = document.querySelector("#triad-mode-fields");
+      const triadSetSelect = document.querySelector("#triad-set-select");
+      const triadInversionSelect = document.querySelector("#triad-inversion-select");
+      const triadStringsSelect = document.querySelector("#triad-strings-select");
+
+      // Guess-the-triad references.
+      const triadScreen = document.querySelector("#triad-screen");
+      const triadModeName = document.querySelector("#triad-mode-name");
+      const triadFretboard = document.querySelector("#triad-fretboard");
+      const triadSoundOrb = document.querySelector("#triad-sound-orb");
+      const triadAnswerGrid = document.querySelector("#triad-answer-grid");
+      const triadFeedback = document.querySelector("#triad-feedback");
+      const triadNextButton = document.querySelector("#triad-next-button");
+      const triadTimer = document.querySelector("#triad-timer");
+      const triadCorrectCount = document.querySelector("#triad-correct-count");
+      const triadIncorrectCount = document.querySelector("#triad-incorrect-count");
+      const triadQuestionCount = document.querySelector("#triad-question-count");
 
       // Live note detection (guitar) references.
       const detectScreen = document.querySelector("#detect-screen");
@@ -551,20 +574,20 @@
       // Synthesizer fallback for file:// usage where the WAV samples can't be
       // fetched. Builds a soft tone from a fundamental plus harmonics with an
       // amplitude envelope, matching the original pre-sample behaviour.
-      function synthNote(context, midi, start, orb = soundOrb) {
+      function synthNote(context, midi, start, orb = soundOrb, level = 1) {
         const frequency = 440 * Math.pow(2, (midi - 69) / 12);
         const partials = [
           { multiple: 1, gain: 0.72 },
           { multiple: 2, gain: 0.18 },
           { multiple: 3, gain: 0.07 }
         ];
-        partials.forEach(({ multiple, gain: level }) => {
+        partials.forEach(({ multiple, gain: partialLevel }) => {
           const oscillator = context.createOscillator();
           const envelope = context.createGain();
           oscillator.type = "sine";
           oscillator.frequency.setValueAtTime(frequency * multiple, start);
           envelope.gain.setValueAtTime(0.0001, start);
-          envelope.gain.exponentialRampToValueAtTime(level, start + 0.025);
+          envelope.gain.exponentialRampToValueAtTime(partialLevel * level, start + 0.025);
           envelope.gain.exponentialRampToValueAtTime(0.0001, start + 1.35);
           oscillator.connect(envelope);
           envelope.connect(context.destination);
@@ -699,6 +722,11 @@
           octaveModalTitle.textContent = "Note & octave";
           octaveModalCopy.textContent = "Pick the note names to use.";
           noteModeFields.hidden = true;
+        } else if (mode === "triad") {
+          octaveModalKicker.textContent = "07 / GUESS THE TRIAD";
+          octaveModalTitle.textContent = "Guess the triad";
+          octaveModalCopy.textContent = "Choose the triads to practise, the shapes, and the note names.";
+          noteModeFields.hidden = true;
         } else if (mode === "read") {
           octaveModalKicker.textContent = "05 / READ THE STAFF";
           octaveModalTitle.textContent = "Read the staff";
@@ -711,6 +739,7 @@
           noteModeFields.hidden = false;
         }
 
+        triadModeFields.hidden = mode !== "triad";
         activeOctave = Number(octaveSelect.value) || 4;
         // Show and make the modal interactive.
         octaveModal.removeAttribute("inert");
@@ -720,7 +749,9 @@
         // active field: the octave select for range games, the notation select
         // when the octave/count fields are hidden (full and read games).
         requestAnimationFrame(() => {
-          if (noteModeFields.hidden) {
+          if (mode === "triad") {
+            triadSetSelect.focus();
+          } else if (noteModeFields.hidden) {
             noteNotationSelect.focus();
           } else {
             octaveSelect.focus();
@@ -742,6 +773,9 @@
         closeOctaveModal();
         if (mode === "read") {
           readStartSession(notation);
+        } else if (mode === "triad") {
+          triadStartSession(notation, triadSetSelect.value, triadInversionSelect.value !== "root",
+            triadStringsSelect.value);
         } else {
           startSession(mode, octave, noteCount, notation);
         }
@@ -1275,7 +1309,10 @@
       // A fretboard diagram, highest string on top as in tab: the strings, the
       // frets around the scale's position (with the nut when open strings are
       // used), the fret numbers, and a dot for each note, roots filled.
-      function buildFretboardSVG({ positions }, strings, scaleTitle) {
+      // showNames false draws plain dots (no note names, no root highlight),
+      // for questions where the names would give the answer away.
+      function buildFretboardSVG({ positions }, strings, title,
+        { notation = detect.notation, showNames = true } = {}) {
         const frettedFrets = positions.map(p => p.fret).filter(fret => fret > 0);
         const usesOpen = positions.some(p => p.fret === 0);
         const firstFret = usesOpen ? 1 : Math.min(...frettedFrets);
@@ -1298,8 +1335,8 @@
           viewBox: `0 0 ${width} ${height}`,
           class: "fretboard-svg",
           role: "img",
-          "aria-label": `${scaleTitle} on the fretboard: ` + positions
-            .map(p => `${p.name} on ${scales.stringName(strings[p.string], detect.notation)} string ${p.fret === 0 ? "open" : `fret ${p.fret}`}`)
+          "aria-label": `${title} on the fretboard: ` + positions
+            .map(p => `${showNames ? `${p.name} on ` : ""}${scales.stringName(strings[p.string], notation)} string ${p.fret === 0 ? "open" : `fret ${p.fret}`}`)
             .join(", ")
         });
 
@@ -1340,7 +1377,7 @@
           }));
           svg.append(svgElement("text", {
             x: 4, y: y, class: "fretboard-string-name"
-          }, scales.stringName(openMidi, detect.notation)));
+          }, scales.stringName(openMidi, notation)));
         });
 
         // One dot per scale note, labelled with its name.
@@ -1348,14 +1385,16 @@
           const x = xForFret(position.fret);
           const y = yFor(position.string);
           const group = svgElement("g", {
-            class: `fretboard-note${position.isRoot ? " is-root" : ""}${position.fret === 0 ? " is-open" : ""}`
+            class: `fretboard-note${showNames && position.isRoot ? " is-root" : ""}${position.fret === 0 ? " is-open" : ""}`
           });
           group.append(svgElement("circle", { cx: x, cy: y, r: 8 }));
-          const label = position.name;
-          group.append(svgElement("text", {
-            x, y, class: "fretboard-note-name",
-            "font-size": label.length > 3 ? 5.4 : label.length > 2 ? 6.4 : 7.6
-          }, label));
+          if (showNames) {
+            const label = position.name;
+            group.append(svgElement("text", {
+              x, y, class: "fretboard-note-name",
+              "font-size": label.length > 3 ? 5.4 : label.length > 2 ? 6.4 : 7.6
+            }, label));
+          }
           svg.append(group);
         });
 
@@ -1613,6 +1652,251 @@
         app.classList.remove("is-playing");
         activeMode = null;
       }
+
+      // ---- Guess the triad ----
+
+      // Shapes are drawn for a standard-tuned guitar.
+      const TRIAD_STRINGS = [40, 45, 50, 55, 59, 64];
+      const TRIAD_CHOICES = 6;
+      const TRIAD_STRUM_MS = 60;
+      const INVERSION_NAMES = ["root position", "first inversion", "second inversion"];
+
+      const triad = {
+        active: false,
+        notation: "letters",
+        set: "major-minor",
+        inversions: true,
+        stringSets: scales.TRIAD_STRING_SETS.all,
+        correctCount: 0,
+        incorrectCount: 0,
+        questions: 0,
+        startedAt: 0,
+        timerInterval: null,
+        playTimer: null,
+        current: null,
+        answered: false,
+        sources: []
+      };
+
+      function triadName(typeKey, rootName) {
+        const { pitchClass } = scales.parseNoteName(rootName);
+        return scales.buildTriad(typeKey, rootName, 48 + pitchClass, triad.notation).name;
+      }
+
+      // Pick a random triad (avoiding the previous one), one of its shapes,
+      // and answer choices. Distractors prefer the same root with another
+      // quality (A major vs A minor), then any other triad from the group.
+      function triadMakeQuestion() {
+        const typeKeys = scales.TRIAD_SETS[triad.set] || scales.TRIAD_SETS["major-minor"];
+        // Root position on a single string set cannot reach every key with
+        // the root on frets 0-12, so only triads that have a shape are asked.
+        const voicingOptions = { inversions: triad.inversions, stringSets: triad.stringSets };
+        const allOptions = typeKeys.flatMap(typeKey =>
+          scales.TRIAD_TYPES[typeKey].roots.map(rootName => ({
+            typeKey,
+            rootName,
+            pitchClass: scales.parseNoteName(rootName).pitchClass,
+            voicings: scales.triadVoicings(typeKey, rootName, TRIAD_STRINGS, voicingOptions)
+          })));
+        const playable = allOptions.filter(option => option.voicings.length);
+        const options = playable.length ? playable : allOptions;
+        const previous = triad.current;
+        const fresh = options.filter(option => !previous ||
+          option.typeKey !== previous.typeKey || option.rootName !== previous.rootName);
+        const pool = fresh.length ? fresh : options;
+        const pick = pool[randomInt(0, pool.length - 1)];
+
+        const voicings = pick.voicings.length
+          ? pick.voicings
+          : scales.triadVoicings(pick.typeKey, pick.rootName, TRIAD_STRINGS);
+        const voicing = voicings[randomInt(0, voicings.length - 1)];
+        const chord = scales.buildTriad(pick.typeKey, pick.rootName, voicing.rootMidi, triad.notation);
+        const positions = scales.triadPositions(chord, voicing);
+
+        const others = options.filter(option => option !== pick);
+        const sameRoot = shuffle(others.filter(option => option.pitchClass === pick.pitchClass)).slice(0, 2);
+        const rest = shuffle(others.filter(option => !sameRoot.includes(option)));
+        const distractors = [...sameRoot, ...rest].slice(0, TRIAD_CHOICES - 1);
+        const choices = shuffle([pick, ...distractors].map(option => triadName(option.typeKey, option.rootName)));
+
+        triad.current = { ...pick, voicing, chord, positions, answer: chord.name, choices };
+        triad.answered = false;
+        triadFeedback.textContent = "";
+        triadFeedback.className = "feedback";
+        triadNextButton.hidden = true;
+
+        triadAnswerGrid.replaceChildren(...choices.map(name => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "answer-button";
+          button.textContent = name;
+          button.dataset.answer = name;
+          button.addEventListener("click", () => triadSubmitAnswer(button));
+          return button;
+        }));
+
+        triadRenderFretboard(false);
+        triad.questions++;
+        triadQuestionCount.textContent = String(triad.questions);
+      }
+
+      function triadRenderFretboard(revealed) {
+        const { positions, chord } = triad.current;
+        triadFretboard.replaceChildren(buildFretboardSVG({ positions }, TRIAD_STRINGS,
+          revealed ? chord.name : "A triad", { notation: triad.notation, showNames: revealed }));
+      }
+
+      function triadSubmitAnswer(button) {
+        if (triad.answered || !triad.current) return;
+        triad.answered = true;
+        const { answer, chord, voicing } = triad.current;
+        const isCorrect = button.dataset.answer === answer;
+        const detail = document.createElement("b");
+        detail.textContent = answer;
+        const notes = ` (${chord.notes.map(note => note.name).join(" ")}, ${INVERSION_NAMES[voicing.inversion]})`;
+
+        if (isCorrect) {
+          triad.correctCount++;
+          triadCorrectCount.textContent = String(triad.correctCount);
+          triadFeedback.replaceChildren("That's right - ", detail, `${notes}. Nice!`);
+          triadFeedback.classList.add("is-correct");
+          button.classList.add("is-correct");
+        } else {
+          triad.incorrectCount++;
+          triadIncorrectCount.textContent = String(triad.incorrectCount);
+          triadFeedback.replaceChildren("Not quite - it was ", detail, `${notes}.`);
+          triadFeedback.classList.add("is-wrong");
+          button.classList.add("is-wrong");
+          const correctButton = [...triadAnswerGrid.children].find(option => option.dataset.answer === answer);
+          if (correctButton) correctButton.classList.add("is-correct");
+        }
+
+        triadAnswerGrid.querySelectorAll("button").forEach(option => { option.disabled = true; });
+        triadRenderFretboard(true);
+        triadNextButton.hidden = false;
+        triadNextButton.focus();
+      }
+
+      function stopTriadSources() {
+        triad.sources.forEach(source => {
+          source.onended = null;
+          try { source.stop(); } catch (error) { /* already stopped */ }
+        });
+        triad.sources = [];
+      }
+
+      // Strum the chord low to high, like a guitar.
+      async function triadPlayChord() {
+        const context = await getAudioContext();
+        if (!context || !triad.current || !triad.active) return;
+        const question = triad.current;
+        const midis = question.voicing.midis;
+
+        if (triadSoundOrb.classList.contains("is-playing")) {
+          triadSoundOrb.classList.remove("is-playing");
+          void triadSoundOrb.offsetWidth;
+        }
+        triadSoundOrb.classList.add("is-playing");
+
+        const strum = TRIAD_STRUM_MS / 1000;
+        if (!usesSamples) {
+          midis.forEach((midi, index) =>
+            synthNote(context, midi, context.currentTime + 0.02 + index * strum, triadSoundOrb, 0.45));
+          return;
+        }
+
+        let buffers;
+        try {
+          buffers = await loadPianoSamples(context);
+        } catch (error) {
+          if (triad.current !== question || !triad.active) return;
+          console.error("Failed to load piano samples:", error);
+          triadFeedback.textContent = "Could not load the piano WAVs. Make sure C2.wav-C7.wav are in the project root.";
+          triadFeedback.className = "feedback is-wrong";
+          return;
+        }
+        if (triad.current !== question || !triad.active) return;
+
+        stopTriadSources();
+        midis.forEach((midi, index) => {
+          const sample = nearestPianoSample(midi);
+          const source = context.createBufferSource();
+          source.buffer = buffers.get(sample.midi);
+          source.playbackRate.setValueAtTime(Math.pow(2, (midi - sample.midi) / 12), context.currentTime);
+          const gain = context.createGain();
+          gain.gain.value = 0.55;
+          source.connect(gain);
+          gain.connect(context.destination);
+          source.start(context.currentTime + 0.02 + index * strum);
+          triad.sources.push(source);
+        });
+        const last = triad.sources[triad.sources.length - 1];
+        last.onended = () => {
+          if (triad.sources.includes(last)) {
+            triad.sources = [];
+            triadSoundOrb.classList.remove("is-playing");
+          }
+        };
+      }
+
+      function triadStartSession(notation, set, inversions, strings) {
+        activeMode = "triad";
+        triad.active = true;
+        triad.notation = notation === "solfege" ? "solfege" : "letters";
+        triad.set = scales.TRIAD_SETS[set] ? set : "major-minor";
+        triad.inversions = inversions;
+        triad.stringSets = scales.TRIAD_STRING_SETS[strings] || scales.TRIAD_STRING_SETS.all;
+        triad.current = null;
+        triad.correctCount = 0;
+        triad.incorrectCount = 0;
+        triad.questions = 0;
+        triadCorrectCount.textContent = "0";
+        triadIncorrectCount.textContent = "0";
+        triadQuestionCount.textContent = "0";
+        triadTimer.textContent = "00:00";
+        triadModeName.textContent = modes.triad.name;
+
+        homeScreen.hidden = true;
+        triadScreen.hidden = false;
+        app.classList.add("is-playing");
+
+        triad.startedAt = Date.now();
+        clearInterval(triad.timerInterval);
+        triad.timerInterval = setInterval(() => {
+          triadTimer.textContent = formatTime(Math.floor((Date.now() - triad.startedAt) / 1000));
+        }, 1000);
+
+        triadMakeQuestion();
+        clearTimeout(triad.playTimer);
+        triad.playTimer = setTimeout(triadPlayChord, settings.entryDelay);
+      }
+
+      function triadStopSession() {
+        triad.active = false;
+        clearInterval(triad.timerInterval);
+        triad.timerInterval = null;
+        clearTimeout(triad.playTimer);
+        triad.playTimer = null;
+        stopTriadSources();
+        triadSoundOrb.classList.remove("is-playing");
+        triad.current = null;
+        triadScreen.hidden = true;
+        homeScreen.hidden = false;
+        app.classList.remove("is-playing");
+        activeMode = null;
+      }
+
+      function triadNextQuestion() {
+        if (!triad.active) return;
+        triadMakeQuestion();
+        triadPlayChord();
+      }
+
+      document.querySelector("#triad-back-button").addEventListener("click", triadStopSession);
+      document.querySelector("#triad-play-button").addEventListener("click", triadPlayChord);
+      triadNextButton.addEventListener("click", triadNextQuestion);
+
+      // ---- End Guess the triad ----
 
       // ---- Read the staff (treble clef) ----
 
@@ -1966,7 +2250,9 @@
           } else if (mode === "scale") {
             openDetectModal("scale");
           } else if (mode === "read") {
-          openOctaveModal("read");
+            openOctaveModal("read");
+          } else if (mode === "triad") {
+            openOctaveModal("triad");
           } else {
             startSession(mode);
           }
